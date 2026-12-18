@@ -6,12 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\CpclRecord;
 use App\Models\Report;
 use App\Models\ReportAttachment;
+use App\Models\User;
+use App\Notifications\SiteraEventNotification;
+use App\Services\AuditLogger;
+use App\Services\PackageDocumentValidator;
 use App\Services\ReportSubmissionService;
 use App\Services\ReportTicketGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Throwable;
 
 class ReportPackageController extends Controller
 {
@@ -25,39 +33,54 @@ class ReportPackageController extends Controller
                 : redirect()->route('reports.show', $existing)->with('status', 'Paket laporan untuk CPCL ini sudah dikirim.');
         }
 
-        return view('reports.package-form', ['cpcl' => $cpcl, 'report' => null]);
+        return view('reports.package-form', ['cpcl' => $cpcl, 'report' => null, 'isRevision' => false]);
     }
 
     public function store(Request $request, CpclRecord $cpcl, ReportTicketGenerator $ticketGenerator, ReportSubmissionService $submissionService): RedirectResponse
     {
         $this->assertCpclRegion($request, $cpcl);
-        $existing = Report::query()->where('user_id', $request->user()->id)->where('cpcl_id', $cpcl->id)->first();
-        if ($existing) {
-            return redirect()->route($existing->status === 'DRAF' ? 'reports.package.edit' : 'reports.show', $existing);
-        }
-
         $action = $this->requestedAction($request);
         $files = $this->validatedFiles($request, $action === 'submit');
         $date = Carbon::now('Asia/Jakarta');
-        $report = $ticketGenerator->generate(
-            $date,
-            fn (string $ticket): Report => Report::create([
-                'user_id' => $request->user()->id,
-                'cpcl_id' => $cpcl->id,
-                'nomor_tiket' => $ticket,
-                'status' => 'DRAF',
-                'versi' => 1,
-                'tanggal_kejadian' => $date->toDateString(),
-                'provinsi' => $cpcl->provinsi,
-                'kabupaten' => $cpcl->kabupaten,
-                'kecamatan' => $cpcl->kecamatan,
-                'desa' => $cpcl->desa,
-                'nama_saluran' => $cpcl->nama_di,
-                'jenis_kerusakan' => 'Paket CPCL',
-                'deskripsi' => 'Paket dokumen pelaporan CPCL '.$cpcl->kel_tani,
-                'sumber_isian' => 'MANUAL',
-            ])
-        );
+
+        $outcome = DB::transaction(function () use ($request, $cpcl, $ticketGenerator, $date): array {
+            $lockedCpcl = CpclRecord::query()->lockForUpdate()->findOrFail($cpcl->id);
+            $existing = Report::query()->where('cpcl_id', $lockedCpcl->id)->first();
+            if ($existing) {
+                return ['existing' => $existing, 'report' => null];
+            }
+
+            $report = $ticketGenerator->generate(
+                $date,
+                fn (string $ticket): Report => Report::create([
+                    'user_id' => $request->user()->id,
+                    'cpcl_id' => $lockedCpcl->id,
+                    'nomor_tiket' => $ticket,
+                    'status' => 'DRAF',
+                    'versi' => 1,
+                    'tanggal_kejadian' => $date->toDateString(),
+                    'provinsi' => $lockedCpcl->provinsi,
+                    'kabupaten' => $lockedCpcl->kabupaten,
+                    'kecamatan' => $lockedCpcl->kecamatan,
+                    'desa' => $lockedCpcl->desa,
+                    'nama_saluran' => $lockedCpcl->nama_di,
+                    'jenis_kerusakan' => 'Paket CPCL',
+                    'deskripsi' => 'Paket dokumen pelaporan CPCL '.$lockedCpcl->kel_tani,
+                    'sumber_isian' => 'MANUAL',
+                ])
+            );
+
+            return ['existing' => null, 'report' => $report];
+        });
+
+        if ($outcome['existing'] !== null) {
+            $existing = $outcome['existing'];
+            abort_unless($existing->user_id === $request->user()->id, 409, 'CPCL ini sudah memiliki laporan aktif.');
+
+            return redirect()->route($existing->status === 'DRAF' ? 'reports.package.edit' : 'reports.show', $existing);
+        }
+
+        $report = $outcome['report'];
 
         $this->storeAttachments($report, $files);
 
@@ -77,6 +100,7 @@ class ReportPackageController extends Controller
         return view('reports.package-form', [
             'cpcl' => $report->cpclRecord()->firstOrFail(),
             'report' => $report->load('attachments'),
+            'isRevision' => false,
         ]);
     }
 
@@ -96,6 +120,116 @@ class ReportPackageController extends Controller
         return redirect()->route('reports.package.edit', $report)->with('status', 'Draf paket '.$report->nomor_tiket.' berhasil diperbarui.');
     }
 
+    public function revise(Request $request, Report $report): View
+    {
+        $this->assertRevisable($request, $report);
+
+        return view('reports.package-form', [
+            'cpcl' => $report->cpclRecord()->firstOrFail(),
+            'report' => $report->load(['attachments', 'verifications.verifier']),
+            'isRevision' => true,
+        ]);
+    }
+
+    public function submitRevision(Request $request, Report $report, AuditLogger $auditLogger): RedirectResponse
+    {
+        $this->assertRevisable($request, $report);
+
+        $files = $request->validate([
+            'bast' => ['nullable', 'file', 'max:10240', 'mimes:pdf', PackageDocumentValidator::pdfRule()],
+            'lpj' => ['nullable', 'file', 'max:10240', 'mimes:pdf', PackageDocumentValidator::pdfRule()],
+            'dokumentasi' => ['nullable', 'file', 'max:25600', 'mimes:pptx', PackageDocumentValidator::pptxRule()],
+        ]);
+
+        if (! isset($files['bast']) && ! isset($files['lpj']) && ! isset($files['dokumentasi'])) {
+            throw ValidationException::withMessages([
+                'bast' => 'Unggah minimal satu berkas perbaikan sebelum mengirim ulang revisi.',
+            ]);
+        }
+
+        $nextVersion = DB::transaction(function () use ($request, $report, $files): int {
+            $locked = Report::query()->lockForUpdate()->findOrFail($report->id);
+            $currentVerification = $locked->verifications()->where('versi', $locked->versi)->first();
+
+            abort_unless(
+                $locked->user_id === $request->user()->id
+                && $locked->cpcl_id !== null
+                && $locked->status === 'TERKIRIM'
+                && $currentVerification?->hasil === 'TIDAK_SESUAI',
+                422,
+                'Laporan tidak berada pada status yang dapat direvisi.'
+            );
+
+            $previousVersion = $locked->versi;
+            $nextVersion = $previousVersion + 1;
+            $categories = ['bast' => 'BAST', 'lpj' => 'LPJ', 'dokumentasi' => 'DOKUMENTASI'];
+
+            foreach ($categories as $input => $category) {
+                if (isset($files[$input])) {
+                    $file = $files[$input];
+                    $path = $file->store('reports/'.$locked->id.'/v'.$nextVersion, 'local');
+                    ReportAttachment::create([
+                        'report_id' => $locked->id,
+                        'kategori' => $category,
+                        'versi' => $nextVersion,
+                        'path' => $path,
+                        'original_name' => $file->getClientOriginalName(),
+                        'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+                        'size_bytes' => $file->getSize(),
+                    ]);
+
+                    continue;
+                }
+
+                $carryOver = $locked->attachments()
+                    ->where('versi', $previousVersion)
+                    ->where('kategori', $category)
+                    ->latest('id')
+                    ->first();
+
+                if ($carryOver) {
+                    ReportAttachment::create([
+                        'report_id' => $locked->id,
+                        'kategori' => $category,
+                        'versi' => $nextVersion,
+                        'path' => $carryOver->path,
+                        'original_name' => $carryOver->original_name,
+                        'mime_type' => $carryOver->mime_type,
+                        'size_bytes' => $carryOver->size_bytes,
+                    ]);
+                }
+            }
+
+            $locked->forceFill([
+                'versi' => $nextVersion,
+                'status' => 'TERKIRIM',
+                'dikirim_pada' => now(),
+            ])->save();
+
+            return $nextVersion;
+        });
+
+        try {
+            $verifiers = User::query()->whereHas('role', fn ($q) => $q->where('code', 'verifikator_pusat'))->get();
+            foreach ($verifiers as $verifier) {
+                $verifier->notify(new SiteraEventNotification(
+                    'koreksi_dikirim',
+                    'Revisi laporan masuk',
+                    $report->nomor_tiket.' (Versi '.$nextVersion.') telah dikirim ulang dan menunggu pemeriksaan.',
+                    $report->id,
+                    $report->nomor_tiket,
+                ));
+            }
+        } catch (Throwable) {
+            // Notification delivery failure does not roll back the committed revision.
+        }
+
+        $auditLogger->log($request->user(), 'report.submitted', 'success', 'report', $report->id, ['versi' => $nextVersion]);
+
+        return redirect()->route('reports.show', $report)
+            ->with('status', 'Revisi '.$report->nomor_tiket.' (Versi '.$nextVersion.') berhasil dikirim untuk diperiksa.');
+    }
+
     private function requestedAction(Request $request): string
     {
         return $request->validate(['_action' => ['required', 'in:draft,submit']])['_action'];
@@ -109,9 +243,9 @@ class ReportPackageController extends Controller
         }
 
         return $request->validate([
-            'bast' => [$required && ! $existing['bast'] ? 'required' : 'nullable', 'file', 'max:10240', 'mimes:pdf'],
-            'lpj' => [$required && ! $existing['lpj'] ? 'required' : 'nullable', 'file', 'max:10240', 'mimes:pdf'],
-            'dokumentasi' => [$required && ! $existing['dokumentasi'] ? 'required' : 'nullable', 'file', 'max:25600', 'mimes:pptx'],
+            'bast' => [$required && ! $existing['bast'] ? 'required' : 'nullable', 'file', 'max:10240', 'mimes:pdf', PackageDocumentValidator::pdfRule()],
+            'lpj' => [$required && ! $existing['lpj'] ? 'required' : 'nullable', 'file', 'max:10240', 'mimes:pdf', PackageDocumentValidator::pdfRule()],
+            'dokumentasi' => [$required && ! $existing['dokumentasi'] ? 'required' : 'nullable', 'file', 'max:25600', 'mimes:pptx', PackageDocumentValidator::pptxRule()],
         ]);
     }
 
@@ -123,6 +257,11 @@ class ReportPackageController extends Controller
                 continue;
             }
             $file = $files[$input];
+            $previousAttachments = $report->attachments()
+                ->where('versi', $report->versi)
+                ->where('kategori', $category)
+                ->get();
+
             $path = $file->store('reports/'.$report->id.'/v'.$report->versi, 'local');
             ReportAttachment::create([
                 'report_id' => $report->id,
@@ -133,6 +272,14 @@ class ReportPackageController extends Controller
                 'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
                 'size_bytes' => $file->getSize(),
             ]);
+
+            foreach ($previousAttachments as $oldAttachment) {
+                $oldPath = $oldAttachment->path;
+                $oldAttachment->delete();
+                if ($oldPath !== $path && ! ReportAttachment::query()->where('path', $oldPath)->exists()) {
+                    Storage::disk('local')->delete($oldPath);
+                }
+            }
         }
     }
 
@@ -145,5 +292,12 @@ class ReportPackageController extends Controller
     {
         abort_unless($report->user_id === $request->user()->id, 404);
         abort_unless($report->status === 'DRAF' && $report->cpcl_id !== null, 404);
+    }
+
+    private function assertRevisable(Request $request, Report $report): void
+    {
+        abort_unless($report->user_id === $request->user()->id, 404);
+        abort_unless($report->cpcl_id !== null && $report->status === 'TERKIRIM', 404);
+        abort_unless($report->currentVerification()?->hasil === 'TIDAK_SESUAI', 422, 'Revisi hanya tersedia untuk laporan dengan hasil Tidak sesuai.');
     }
 }

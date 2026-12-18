@@ -12,12 +12,16 @@ class ReporterDashboardController extends Controller
     public function __invoke(Request $request): View
     {
         $user = $request->user();
-        $reports = $user->reports()->with(['cpclRecord', 'verification', 'attachments'])->latest('updated_at')->get();
-        $statusFor = static fn (Report $report): string => match (true) {
-            $report->status === 'DRAF' => 'Draf',
-            $report->verification?->hasil === 'SESUAI' => 'Sesuai',
-            $report->verification?->hasil === 'TIDAK_SESUAI' => 'Tidak sesuai',
-            default => 'Menunggu pemeriksaan',
+        $reports = $user->reports()->with(['cpclRecord', 'verifications', 'attachments'])->latest('updated_at')->get();
+        $statusFor = static function (Report $report): string {
+            $verification = $report->currentVerification();
+
+            return match (true) {
+                $report->status === 'DRAF' => 'Draf',
+                $verification?->hasil === 'SESUAI' => 'Sesuai',
+                $verification?->hasil === 'TIDAK_SESUAI' => 'Tidak sesuai',
+                default => 'Menunggu pemeriksaan',
+            };
         };
         $statusCounts = ['Draf' => 0, 'Menunggu pemeriksaan' => 0, 'Tidak sesuai' => 0, 'Sesuai' => 0];
         $documentCounts = ['BAST' => 0, 'LPJ' => 0, 'DOKUMENTASI' => 0];

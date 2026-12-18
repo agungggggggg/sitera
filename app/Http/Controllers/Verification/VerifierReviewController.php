@@ -13,6 +13,6 @@ class VerifierReviewController extends Controller
     {
         abort_unless($report->status === 'TERKIRIM', 404);
 
-        return view('verifikasi.show', ['report' => $report->load(['user', 'cpclRecord', 'attachments', 'verification.verifier'])]);
+        return view('verifikasi.show', ['report' => $report->load(['user', 'cpclRecord', 'attachments', 'verification.verifier', 'verifications.verifier'])]);
     }
 }

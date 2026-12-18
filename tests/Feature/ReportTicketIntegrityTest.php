@@ -125,9 +125,9 @@ class ReportTicketIntegrityTest extends TestCase
 
         $this->actingAs($pelapor)->post('/laporan/buat/'.$cpcl->id, [
             '_action' => 'draft',
-            'bast' => UploadedFile::fake()->create('bast.pdf', 100, 'application/pdf'),
-            'lpj' => UploadedFile::fake()->create('lpj.pdf', 100, 'application/pdf'),
-            'dokumentasi' => UploadedFile::fake()->create('doc.pptx', 100, 'application/vnd.openxmlformats-officedocument.presentationml.presentation'),
+            'bast' => UploadedFile::fake()->createWithContent('bast.pdf', "%PDF-1.4\nBAST"),
+            'lpj' => UploadedFile::fake()->createWithContent('lpj.pdf', "%PDF-1.4\nLPJ"),
+            'dokumentasi' => UploadedFile::fake()->createWithContent('doc.pptx', $this->minimalPptxBytes()),
         ])->assertRedirect('/laporan');
 
         $report2 = Report::where('nomor_tiket', 'like', 'LP-'.$dateFormatted.'-%')->orderByDesc('id')->firstOrFail();
@@ -203,7 +203,11 @@ class ReportTicketIntegrityTest extends TestCase
         DB::purge('mysql');
 
         $lockKey = 'sitera_test_mutex_'.bin2hex(random_bytes(4));
-        $res = DB::connection('mysql')->selectOne('SELECT GET_LOCK(?, 2) as acquired', [$lockKey]);
+        try {
+            $res = DB::connection('mysql')->selectOne('SELECT GET_LOCK(?, 2) as acquired', [$lockKey]);
+        } catch (\Throwable $e) {
+            $this->markTestSkipped('MariaDB/MySQL tidak tersedia di lingkungan pengujian ini: '.$e->getMessage());
+        }
         $this->assertNotNull($res);
         $this->assertSame(1, (int) $res->acquired);
 
@@ -227,5 +231,20 @@ class ReportTicketIntegrityTest extends TestCase
         $role = Role::firstOrCreate(['code' => 'verifikator_pusat'], ['name' => 'Verifikator Pusat']);
 
         return User::factory()->create(['role_id' => $role->id]);
+    }
+
+    private function minimalPptxBytes(): string
+    {
+        $tmpPath = tempnam(sys_get_temp_dir(), 'sitera_pptx_tkt_');
+        $this->assertNotFalse($tmpPath);
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($tmpPath, \ZipArchive::OVERWRITE) === true);
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"></Types>');
+        $zip->addFromString('ppt/presentation.xml', '<?xml version="1.0" encoding="UTF-8"?><p:presentation xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"/>');
+        $zip->close();
+        $bytes = (string) file_get_contents($tmpPath);
+        @unlink($tmpPath);
+
+        return $bytes;
     }
 }

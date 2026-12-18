@@ -38,35 +38,36 @@ class AdminDashboardController extends Controller
                 ->map(fn ($row) => ['value' => 'provinsi|'.$row->provinsi, 'label' => $row->provinsi]))
             ->merge(CpclRecord::query()->select('provinsi', 'kabupaten')->distinct()->orderBy('provinsi')->orderBy('kabupaten')->get()
                 ->map(fn ($row) => ['value' => 'kabupaten|'.$row->provinsi.'~'.$row->kabupaten, 'label' => $row->kabupaten.' · '.$row->provinsi]));
-        $allCpclStatus = $scopeRecords()
-            ->withCount('reports')
-            ->withCount(['reports as draft_reports_count' => fn ($query) => $query->where('status', 'DRAF')])
-            ->withCount(['reports as submitted_reports_count' => fn ($query) => $query->where('status', 'TERKIRIM')])
-            ->withCount(['reports as sesuai_reports_count' => fn ($query) => $query->whereHas('verification', fn ($verification) => $verification->where('hasil', 'SESUAI'))])
-            ->withCount(['reports as tidak_sesuai_reports_count' => fn ($query) => $query->whereHas('verification', fn ($verification) => $verification->where('hasil', 'TIDAK_SESUAI'))])
-            ->get();
+        $chartTotal = $scopeRecords()->count();
+        $noReportsCount = $scopeRecords()->whereDoesntHave('reports')->count();
+        $draftCpclCount = $scopeRecords()->whereHas('reports', fn ($query) => $query->where('status', 'DRAF'))->count();
+        $tidakSesuaiCpclCount = $scopeRecords()
+            ->whereDoesntHave('reports', fn ($query) => $query->where('status', 'DRAF'))
+            ->whereHas('reports', fn ($query) => $query->whereHas('verifications', fn ($v) => $v->whereColumn('report_verifications.versi', 'reports.versi')->where('hasil', 'TIDAK_SESUAI')))
+            ->count();
+        $sesuaiCpclCount = $scopeRecords()
+            ->whereDoesntHave('reports', fn ($query) => $query->where('status', 'DRAF'))
+            ->whereDoesntHave('reports', fn ($query) => $query->whereHas('verifications', fn ($v) => $v->whereColumn('report_verifications.versi', 'reports.versi')->where('hasil', 'TIDAK_SESUAI')))
+            ->whereHas('reports', fn ($query) => $query->whereHas('verifications', fn ($v) => $v->whereColumn('report_verifications.versi', 'reports.versi')->where('hasil', 'SESUAI')))
+            ->count();
 
         $recentCpcl = $scopeRecords()
             ->withCount('reports')
             ->withCount(['reports as draft_reports_count' => fn ($query) => $query->where('status', 'DRAF')])
             ->withCount(['reports as submitted_reports_count' => fn ($query) => $query->where('status', 'TERKIRIM')])
-            ->withCount(['reports as sesuai_reports_count' => fn ($query) => $query->whereHas('verification', fn ($verification) => $verification->where('hasil', 'SESUAI'))])
-            ->withCount(['reports as tidak_sesuai_reports_count' => fn ($query) => $query->whereHas('verification', fn ($verification) => $verification->where('hasil', 'TIDAK_SESUAI'))])
+            ->withCount(['reports as sesuai_reports_count' => fn ($query) => $query->whereHas('verifications', fn ($v) => $v->whereColumn('report_verifications.versi', 'reports.versi')->where('hasil', 'SESUAI'))])
+            ->withCount(['reports as tidak_sesuai_reports_count' => fn ($query) => $query->whereHas('verifications', fn ($v) => $v->whereColumn('report_verifications.versi', 'reports.versi')->where('hasil', 'TIDAK_SESUAI'))])
             ->orderByDesc('updated_at')
             ->limit(8)
             ->get();
 
-        $statusCounts = ['Belum ada laporan' => 0, 'Draf' => 0, 'Menunggu pemeriksaan' => 0, 'Tidak sesuai' => 0, 'Sesuai' => 0];
-        foreach ($allCpclStatus as $record) {
-            $status = match (true) {
-                $record->reports_count === 0 => 'Belum ada laporan',
-                $record->draft_reports_count > 0 => 'Draf',
-                $record->tidak_sesuai_reports_count > 0 => 'Tidak sesuai',
-                $record->sesuai_reports_count > 0 => 'Sesuai',
-                default => 'Menunggu pemeriksaan',
-            };
-            $statusCounts[$status]++;
-        }
+        $statusCounts = [
+            'Belum ada laporan' => $noReportsCount,
+            'Draf' => $draftCpclCount,
+            'Menunggu pemeriksaan' => max(0, $chartTotal - $noReportsCount - $draftCpclCount - $tidakSesuaiCpclCount - $sesuaiCpclCount),
+            'Tidak sesuai' => $tidakSesuaiCpclCount,
+            'Sesuai' => $sesuaiCpclCount,
+        ];
 
         $statusColorMap = [
             'Belum ada laporan' => '#879ba5',
@@ -76,7 +77,6 @@ class AdminDashboardController extends Controller
             'Sesuai' => '#39845a',
         ];
         $chartColors = array_values($statusColorMap);
-        $chartTotal = array_sum($statusCounts);
         $circumference = 2 * pi() * 82;
         $dashOffset = 0.0;
         $chartSegments = [];

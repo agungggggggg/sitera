@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -40,7 +41,7 @@ class AdminUserController extends Controller
 
         app(AuditLogger::class)->log($request->user(), 'user.pic_verified', 'success', 'user', $user->id);
 
-        return redirect('/admin-only?view=accounts')->with('status', 'PIC akun '.$user->username.' berhasil diverifikasi. Status aktivasi password tidak berubah.');
+        return redirect('/admin-only?view=accounts')->with('status', 'PIC akun '.($user->username ?: $user->email).' berhasil diverifikasi. Status aktivasi password tidak berubah.');
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
@@ -111,7 +112,7 @@ class AdminUserController extends Controller
                 ->each(fn (User $trashed): mixed => $this->releaseTrashedIdentity($trashed));
 
             return User::create([
-                'username' => null,
+                'username' => $this->deriveUniqueUsername($validated['email']),
                 'name' => self::PENDING_NAME,
                 'email' => $validated['email'],
                 'contact' => null,
@@ -127,6 +128,22 @@ class AdminUserController extends Controller
         app(AuditLogger::class)->log($request->user(), 'user.created', 'success', 'user', $createdUser->id);
 
         return redirect('/admin-only?view=accounts')->with('status', 'Akun '.$validated['email'].' dibuat. Status Menunggu aktivasi; pengguna melengkapi nama PIC dan membuat password baru saat login pertama.');
+    }
+
+    private function deriveUniqueUsername(string $email): string
+    {
+        $base = Str::lower(Str::before($email, '@'));
+        $base = $base !== '' ? mb_substr($base, 0, 240, 'UTF-8') : 'user';
+        $candidate = $base;
+        $counter = 2;
+
+        while (User::withTrashed()->where('username', $candidate)->exists()) {
+            $suffix = '-'.$counter;
+            $candidate = mb_substr($base, 0, 255 - mb_strlen($suffix), 'UTF-8').$suffix;
+            $counter++;
+        }
+
+        return $candidate;
     }
 
     /**

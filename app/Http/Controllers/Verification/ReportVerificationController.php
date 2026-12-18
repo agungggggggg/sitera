@@ -29,9 +29,14 @@ class ReportVerificationController extends Controller
         $verification = DB::transaction(function () use ($report, $validated, $request): ReportVerification {
             $lockedReport = Report::query()->lockForUpdate()->findOrFail($report->id);
             abort_unless($lockedReport->status === 'TERKIRIM', 404);
-            abort_if($lockedReport->verification()->exists(), 422, 'Laporan sudah diperiksa.');
+            abort_if(
+                $lockedReport->verifications()->where('versi', $lockedReport->versi)->exists(),
+                422,
+                'Laporan sudah diperiksa.'
+            );
 
-            return $lockedReport->verification()->create([
+            return $lockedReport->verifications()->create([
+                'versi' => $lockedReport->versi,
                 'verifier_id' => $request->user()->id,
                 'hasil' => $validated['hasil'],
                 'catatan' => $validated['catatan'] ?? null,

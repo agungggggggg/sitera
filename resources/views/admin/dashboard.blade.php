@@ -43,6 +43,7 @@
     <a class="nav-item" href="{{ route('admin.index', ['view' => 'cpcl']) }}"><span class="nav-icon">@include('partials.icon', ['name' => 'file-text'])</span>Data CPCL</a>
     <a class="nav-item" href="{{ route('admin.index', ['view' => 'imports']) }}"><span class="nav-icon">@include('partials.icon', ['name' => 'upload'])</span>Impor CPCL</a>
     <a class="nav-item" href="{{ route('admin.index', ['view' => 'audit']) }}"><span class="nav-icon">@include('partials.icon', ['name' => 'clock'])</span>Audit Log</a>
+    @include('partials.sidebar-watermark')
 </nav>
 <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 <main class="workspace">
@@ -97,5 +98,6 @@
     </section>
 </main>
 <script src="{{ asset('sitera/sidebar.js') }}"></script>
+<script src="{{ asset('sitera/ux-enhance.js') }}" defer></script>
 </body>
 </html>

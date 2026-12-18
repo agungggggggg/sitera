@@ -99,6 +99,31 @@ class NotificationFeatureTest extends TestCase
         $this->actingAs($owner)->post('/notifikasi/'.$theirs->id.'/baca')->assertNotFound();
     }
 
+    public function test_dashboard_renders_notification_popup_modal_and_mark_read_supports_json(): void
+    {
+        $owner = $this->userWithRole('pelapor_daerah');
+        $report = $this->reportFor($owner, 'TERKIRIM');
+        $owner->notify(new SiteraEventNotification('hasil_verifikasi', 'Hasil pemeriksaan tersedia', 'LP-TEST diperiksa: TIDAK_SESUAI.', $report->id, $report->nomor_tiket, 'TIDAK_SESUAI'));
+        $notification = $owner->notifications()->firstOrFail();
+
+        $this->actingAs($owner)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('sitera-notif-modal', false)
+            ->assertSee('NOTIFIKASI PESAN MASUK')
+            ->assertSee('LP-TEST diperiksa: TIDAK_SESUAI.')
+            ->assertSee('Buka')
+            ->assertSee('Tandai dibaca');
+
+        $this->actingAs($owner)->postJson('/notifikasi/'.$notification->id.'/baca')
+            ->assertOk()
+            ->assertJson([
+                'ok' => true,
+                'unread_count' => 0,
+            ]);
+
+        $this->assertNotNull($owner->notifications()->findOrFail($notification->id)->read_at);
+    }
+
     private function reportFor(User $owner, string $status): Report
     {
         return Report::create([

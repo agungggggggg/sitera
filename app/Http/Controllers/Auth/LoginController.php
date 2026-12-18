@@ -51,7 +51,7 @@ class LoginController extends Controller
             && ($user->is_active || $user->must_change_password);
 
         if (! $mayAuthenticate) {
-            RateLimiter::hit($throttleKey, 60);
+            RateLimiter::hit($throttleKey, 900);
             app(AuditLogger::class)->log(null, 'auth.login', 'failure');
 
             return back()->withErrors([$errorField => 'Username/email atau password tidak dapat digunakan.'])

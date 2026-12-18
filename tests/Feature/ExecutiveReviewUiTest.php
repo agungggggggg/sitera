@@ -25,7 +25,9 @@ class ExecutiveReviewUiTest extends TestCase
             ->assertOk()
             ->assertSee('/sitera/pimpinan-review.css')
             ->assertSee('Ringkasan rekapitulasi')
-            ->assertSee('2 paket')
+            ->assertSee('Total laporan terkirim')
+            ->assertSee('sitera-export-modal')
+            ->assertSee('2 laporan')
             ->assertSee('Draf')
             ->assertSee($sent->nomor_tiket)
             ->assertSee('Rekap Status CPCL');
@@ -44,7 +46,10 @@ class ExecutiveReviewUiTest extends TestCase
             ->assertSee('/sitera/pimpinan-review.css')
             ->assertSee($included->nomor_tiket)
             ->assertDontSee($excluded->nomor_tiket)
-            ->assertSee('name="status"', false);
+            ->assertSee('name="status"', false)
+            ->assertSee('name="bulan"', false)
+            ->assertSee('Januari')
+            ->assertSee('Desember');
     }
 
     public function test_pimpinan_detail_is_read_only_and_does_not_offer_private_file_downloads(): void
@@ -52,12 +57,23 @@ class ExecutiveReviewUiTest extends TestCase
         $executive = $this->user('pimpinan_kementan');
         $reporter = $this->user('pelapor_daerah');
         $report = $this->report($reporter, $this->cpcl(), 'LP-20261103-8005', 'TERKIRIM');
+        $report->attachments()->create([
+            'kategori' => 'BAST',
+            'versi' => 1,
+            'path' => 'reports/10123805_91.pdf',
+            'original_name' => '10123805_91.pdf',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 251658,
+        ]);
 
         $this->actingAs($executive)->get('/monitoring/'.$report->id)
             ->assertOk()
-            ->assertSee('Detail paket laporan')
+            ->assertSee('Detail laporan')
             ->assertSee($report->nomor_tiket)
             ->assertSee('baca saja')
+            ->assertSee('10123805_91.pdf')
+            ->assertSee('review-document-meta is-available', false)
+            ->assertSee('review-document-meta is-missing', false)
             ->assertDontSee(route('reports.attachments.download', 1));
 
         $this->actingAs($executive)->get('/laporan/'.$report->id)->assertNotFound();
@@ -109,6 +125,58 @@ class ExecutiveReviewUiTest extends TestCase
         $this->actingAs($executive)->get('/monitoring?provinsi=Jawa%20Barat')
             ->assertOk()->assertViewHas('regencies', fn ($options) => $options->contains('Subang') && ! $options->contains('Surabaya'))
             ->assertViewHas('villages', fn ($options) => ! $options->contains('Desa Timur'));
+    }
+
+    public function test_pimpinan_month_filter_applies_to_monitoring_and_excel_export(): void
+    {
+        $executive = $this->user('pimpinan_kementan');
+        $owner = $this->user('pelapor_daerah');
+        $cpcl = $this->cpcl();
+        $november = $this->report($owner, $cpcl, 'LP-20261110-8201', 'TERKIRIM');
+        $november->update(['dikirim_pada' => '2026-11-15 10:00:00']);
+        $october = $this->report($owner, $cpcl, 'LP-20261010-8202', 'TERKIRIM');
+        $october->update(['dikirim_pada' => '2026-10-15 10:00:00']);
+
+        $this->actingAs($executive)->get('/monitoring?bulan=2026-11')
+            ->assertOk()
+            ->assertSee($november->nomor_tiket)
+            ->assertDontSee($october->nomor_tiket)
+            ->assertViewHas('exportUrl', fn ($url) => str_contains($url, 'format=xlsx') && str_contains($url, 'bulan=2026-11'));
+
+        $xlsxResponse = $this->actingAs($executive)->get('/ekspor?format=xlsx&bulan=2026-11')->assertOk();
+        $tmp = tempnam(sys_get_temp_dir(), 'sitera_month_xlsx_');
+        file_put_contents($tmp, $xlsxResponse->getContent());
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($tmp) === true);
+        $sheetXml = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        @unlink($tmp);
+
+        $this->assertStringContainsString($november->nomor_tiket, (string) $sheetXml);
+        $this->assertStringNotContainsString($october->nomor_tiket, (string) $sheetXml);
+    }
+
+    public function test_pimpinan_document_completeness_uses_active_cpcl_total_as_denominator(): void
+    {
+        $executive = $this->user('pimpinan_kementan');
+        $owner = $this->user('pelapor_daerah');
+        $cpcl1 = $this->cpcl();
+        CpclRecord::create([
+            'no' => 'EX-02', 'nama_di' => 'DI Ciasem', 'kewenangan' => 'Kabupaten', 'keterangan' => 'CPCL test 2',
+            'provinsi' => 'Jawa Barat', 'kabupaten' => 'Subang', 'kecamatan' => 'Ciasem', 'desa' => 'Ciasem',
+            'kel_tani' => 'P3A Ciasem', 'aktif' => true,
+        ]);
+        $draft = $this->report($owner, $cpcl1, 'LP-20261110-8301', 'DRAF');
+        $draft->attachments()->create([
+            'kategori' => 'BAST', 'versi' => 1, 'path' => 'reports/bast.pdf',
+            'original_name' => 'bast.pdf', 'mime_type' => 'application/pdf', 'size_bytes' => 1024,
+        ]);
+
+        $this->actingAs($executive)->get('/dashboard')
+            ->assertOk()
+            ->assertSee('1 / 2 CPCL')
+            ->assertSee('0 / 2 CPCL')
+            ->assertSee('CPCL dengan tiga dokumen lengkap pada versi terkini: 0 / 2');
     }
 
     private function cpcl(): CpclRecord

@@ -91,11 +91,48 @@ class FirstLoginPasswordChangeTest extends TestCase
         $this->post('/password/first-login', [
             'name' => 'PIC Pending',
             'email_confirmation' => $reporter->email,
-            'password' => 'short',
-            'password_confirmation' => 'different',
+            'password' => 'short9chr',
+            'password_confirmation' => 'short9chr',
+        ])->assertSessionHasErrors(['password']);
+
+        $this->post('/password/first-login', [
+            'name' => 'PIC Pending',
+            'email_confirmation' => $reporter->email,
+            'password' => '123456789',
+            'password_confirmation' => '123456789',
         ])->assertSessionHasErrors(['password']);
         $this->assertTrue($reporter->fresh()->must_change_password);
         $this->assertFalse($reporter->fresh()->is_active);
+    }
+
+    public function test_first_login_rejects_password_matching_username_email_or_regency(): void
+    {
+        $reporter = $this->userWithRole('pelapor_daerah', [
+            'username' => 'pelapor-subang',
+            'email' => 'subang@example.test',
+            'kabupaten' => 'Subang',
+            'password' => Hash::make('Initial-default-42!'),
+            'must_change_password' => true,
+            'is_active' => false,
+        ]);
+        $this->post('/login', ['login' => 'pelapor-subang', 'password' => 'Initial-default-42!'])
+            ->assertRedirect('/password/first-login');
+
+        $this->post('/password/first-login', [
+            'name' => 'PIC Subang',
+            'email_confirmation' => 'subang@example.test',
+            'password' => 'pelapor-subang',
+            'password_confirmation' => 'pelapor-subang',
+        ])->assertSessionHasErrors('password');
+
+        $this->post('/password/first-login', [
+            'name' => 'PIC Subang',
+            'email_confirmation' => 'subang@example.test',
+            'password' => 'subang@example.test',
+            'password_confirmation' => 'subang@example.test',
+        ])->assertSessionHasErrors('password');
+
+        $this->assertTrue($reporter->fresh()->must_change_password);
     }
 
     public function test_first_login_rejects_a_retyped_email_that_does_not_match_the_account(): void

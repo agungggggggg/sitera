@@ -15,7 +15,7 @@ class ReporterReportController extends Controller
     {
         $user = $request->user();
         $filters = $this->filters($request);
-        $query = $user->reports()->getQuery()->with(['cpclRecord', 'verification']);
+        $query = $user->reports()->getQuery()->with(['cpclRecord', 'verifications']);
         $this->applyFilters($query, $filters);
         $cpclOptions = CpclRecord::query()
             ->select(['kel_tani', 'nama_di'])
@@ -37,7 +37,7 @@ class ReporterReportController extends Controller
     public function all(Request $request): View
     {
         $filters = $this->filters($request);
-        $query = Report::query()->where('status', 'TERKIRIM')->with(['cpclRecord', 'verification']);
+        $query = Report::query()->where('status', 'TERKIRIM')->with(['cpclRecord', 'verifications']);
         $this->applyFilters($query, $filters);
 
         return view('reports.all', [
@@ -114,11 +114,11 @@ class ReporterReportController extends Controller
         if ($filters['status'] === 'DRAF') {
             $query->where('status', 'DRAF');
         } elseif ($filters['status'] === 'Menunggu pemeriksaan') {
-            $query->where('status', 'TERKIRIM')->whereDoesntHave('verification');
+            $query->where('status', 'TERKIRIM')->whereDoesntHave('verifications', fn (Builder $verification) => $verification->whereColumn('report_verifications.versi', 'reports.versi'));
         } elseif ($filters['status'] === 'Tidak sesuai') {
-            $query->whereHas('verification', fn (Builder $verification) => $verification->where('hasil', 'TIDAK_SESUAI'));
+            $query->whereHas('verifications', fn (Builder $verification) => $verification->whereColumn('report_verifications.versi', 'reports.versi')->where('hasil', 'TIDAK_SESUAI'));
         } elseif ($filters['status'] === 'Sesuai') {
-            $query->whereHas('verification', fn (Builder $verification) => $verification->where('hasil', 'SESUAI'));
+            $query->whereHas('verifications', fn (Builder $verification) => $verification->whereColumn('report_verifications.versi', 'reports.versi')->where('hasil', 'SESUAI'));
         }
 
         match ($filters['sort']) {

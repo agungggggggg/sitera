@@ -15,7 +15,8 @@ class VerifierController extends Controller
     {
         $filters = $this->filters($request);
         $query = Report::query()->with(['user', 'cpclRecord', 'verification'])
-            ->where('status', 'TERKIRIM')->whereDoesntHave('verification');
+            ->where('status', 'TERKIRIM')
+            ->whereDoesntHave('verifications', fn (Builder $v) => $v->whereColumn('report_verifications.versi', 'reports.versi'));
         $this->applyReportFilters($query, $filters);
         foreach (['date_from' => '>=', 'date_to' => '<='] as $key => $operator) {
             if ($filters[$key] !== '') {
@@ -26,12 +27,16 @@ class VerifierController extends Controller
         $query->orderBy('reports.id');
         $reports = $query->paginate(20)->withQueryString();
 
+        $pendingQueue = Report::query()
+            ->where('status', 'TERKIRIM')
+            ->whereDoesntHave('verifications', fn (Builder $v) => $v->whereColumn('report_verifications.versi', 'reports.versi'));
+
         return view('verifikasi.index', [
             'reports' => $reports,
-            'pendingCount' => Report::query()->where('status', 'TERKIRIM')->whereDoesntHave('verification')->count(),
+            'pendingCount' => (clone $pendingQueue)->count(),
             'filters' => $filters,
-            'provinces' => Report::query()->where('status', 'TERKIRIM')->whereDoesntHave('verification')->whereNotNull('provinsi')->distinct()->orderBy('provinsi')->pluck('provinsi'),
-            'regencies' => Report::query()->where('status', 'TERKIRIM')->whereDoesntHave('verification')->when($filters['provinsi'] !== '', fn ($q) => $q->where('provinsi', $filters['provinsi']))->whereNotNull('kabupaten')->distinct()->orderBy('kabupaten')->pluck('kabupaten'),
+            'provinces' => (clone $pendingQueue)->whereNotNull('provinsi')->distinct()->orderBy('provinsi')->pluck('provinsi'),
+            'regencies' => (clone $pendingQueue)->when($filters['provinsi'] !== '', fn ($q) => $q->where('provinsi', $filters['provinsi']))->whereNotNull('kabupaten')->distinct()->orderBy('kabupaten')->pluck('kabupaten'),
         ]);
     }
 
@@ -79,6 +84,11 @@ class VerifierController extends Controller
 
     private function filters(Request $request, string $sortDefault = 'date-asc'): array
     {
+        $dateToRules = ['nullable', 'date_format:Y-m-d'];
+        if ($request->filled('date_from')) {
+            $dateToRules[] = 'after_or_equal:date_from';
+        }
+
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'provinsi' => ['nullable', 'string', 'max:100'],
@@ -86,7 +96,7 @@ class VerifierController extends Controller
             'result' => ['nullable', 'string', 'in:Sesuai,Tidak sesuai'],
             'sort' => ['nullable', 'string', $sortDefault === 'date-desc' ? 'in:date-asc,date-desc' : 'in:date-asc,date-desc,group-asc,group-desc'],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'date_to' => $dateToRules,
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
 

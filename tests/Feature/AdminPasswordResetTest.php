@@ -64,6 +64,27 @@ class AdminPasswordResetTest extends TestCase
         $this->assertTrue(Hash::check('old-password', $target->fresh()->password));
     }
 
+    public function test_super_admin_cannot_reset_own_or_disabled_account_password(): void
+    {
+        config(['sitera.default_password' => 'configured-default']);
+        $admin = $this->userWithRole('super_admin');
+        $disabled = User::factory()->create([
+            'password' => Hash::make('old-password'),
+            'is_active' => false,
+            'must_change_password' => false,
+        ]);
+
+        $this->actingAs($admin)
+            ->post('/admin/users/'.$admin->id.'/reset-password')
+            ->assertSessionHasErrors('user');
+
+        $this->actingAs($admin)
+            ->post('/admin/users/'.$disabled->id.'/reset-password')
+            ->assertSessionHasErrors('user');
+
+        $this->assertTrue(Hash::check('old-password', $disabled->fresh()->password));
+    }
+
     private function userWithRole(string $code): User
     {
         $role = Role::create(['code' => $code, 'name' => str_replace('_', ' ', $code)]);

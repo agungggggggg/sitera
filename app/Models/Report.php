@@ -57,7 +57,21 @@ class Report extends Model
 
     public function verification(): HasOne
     {
-        return $this->hasOne(ReportVerification::class);
+        return $this->hasOne(ReportVerification::class)->latestOfMany('versi');
+    }
+
+    public function verifications(): HasMany
+    {
+        return $this->hasMany(ReportVerification::class)->orderBy('versi')->orderBy('id');
+    }
+
+    public function currentVerification(): ?ReportVerification
+    {
+        if ($this->relationLoaded('verifications')) {
+            return $this->verifications->firstWhere('versi', $this->versi);
+        }
+
+        return $this->verifications()->where('versi', $this->versi)->first();
     }
 
     public function attachments(): HasMany

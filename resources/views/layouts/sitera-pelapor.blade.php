@@ -36,6 +36,7 @@
         <a class="nav-item {{ request()->routeIs('reports.index') || request()->routeIs('reports.show') ? 'active' : '' }}" href="{{ route('reports.index') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'file-text'])</span>Laporan Saya</a>
         <a class="nav-item {{ request()->routeIs('reports.create') || request()->routeIs('reports.package.*') ? 'active' : '' }}" href="{{ route('reports.create') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'search'])</span>Pilih CPCL</a>
         <a class="nav-item {{ request()->routeIs('reports.all') ? 'active' : '' }}" href="{{ route('reports.all') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'grid'])</span>Semua Laporan</a>
+        @include('partials.sidebar-watermark')
     </nav>
     <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
     <main class="workspace">
@@ -47,6 +48,7 @@
         <footer class="app-footer"><span>© {{ now()->year }} SITERA · Kementerian Pertanian</span><span>Ruang Pelapor · data sesuai hak akses akun</span></footer>
     </main>
     <script src="{{ asset('sitera/sidebar.js') }}"></script>
+    <script src="{{ asset('sitera/ux-enhance.js') }}" defer></script>
     @stack('scripts')
 <script src="{{ asset('sitera/filter-controls.js') }}"></script>
 </body>

@@ -19,7 +19,7 @@
     <a class="brand" href="{{ route('dashboard') }}" aria-label="SITERA beranda"><span class="brand-logo"><img src="{{ asset('sitera/sitera-logo.webp') }}" alt="Logo Irigasi Pertanian"></span><span class="brand-copy"><strong>SITERA</strong><small>Sistem Informasi Rekapitulasi & Pemantauan Kegiatan Irigasi Pertanian</small></span></a>
     <div class="header-right"><button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Buka menu navigasi" aria-controls="main-nav" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><span class="internal-tag"><span></span> Sistem internal</span>@include('partials.notification-button')<div class="profile"><span class="avatar">{{ strtoupper(substr(auth()->user()->name, 0, 2)) }}</span><span class="profile-copy"><strong>{{ auth()->user()->name }}</strong><small>Pimpinan Kementan</small></span></div>@include('partials.logout-button')</div>
 </header>
-<nav class="main-nav" id="main-nav" aria-label="Navigasi Pimpinan"><a class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'home'])</span>Ringkasan</a><a class="nav-item {{ request()->routeIs('monitoring.index') || request()->routeIs('monitoring.show') ? 'active' : '' }}" href="{{ route('monitoring.index') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'file-text'])</span>Rekap Laporan</a></nav>
+<nav class="main-nav" id="main-nav" aria-label="Navigasi Pimpinan"><a class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'home'])</span>Ringkasan</a><a class="nav-item {{ request()->routeIs('monitoring.index') || request()->routeIs('monitoring.show') ? 'active' : '' }}" href="{{ route('monitoring.index') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'file-text'])</span>Rekap Laporan</a>@include('partials.sidebar-watermark')</nav>
 <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 <main class="workspace">
     @sectionMissing('suppress_layout_errors')
@@ -29,6 +29,7 @@
     <footer class="app-footer"><span>© {{ now()->year }} SITERA · Kementerian Pertanian</span><span>Ruang Pimpinan · akses baca saja</span></footer>
 </main>
 <script src="{{ asset('sitera/sidebar.js') }}"></script>
+<script src="{{ asset('sitera/ux-enhance.js') }}" defer></script>
 @stack('scripts')
 <script src="{{ asset('sitera/filter-controls.js') }}"></script>
 </body>

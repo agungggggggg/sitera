@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\CpclRecord;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,6 +17,15 @@ class ExecutiveReportFilters
             'date_to' => $request->input('date_to') ?? $request->input('sampai'),
             'status' => $request->input('status') ?? $request->input('hasil'),
         ]);
+        $dateToRules = ['nullable', 'date'];
+        if ($request->filled('date_from')) {
+            $dateToRules[] = 'after_or_equal:date_from';
+        }
+        $sampaiRules = ['nullable', 'date'];
+        if ($request->filled('dari')) {
+            $sampaiRules[] = 'after_or_equal:dari';
+        }
+
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:120'],
             'provinsi' => ['nullable', 'string', 'max:100'],
@@ -25,16 +35,18 @@ class ExecutiveReportFilters
             'kelompok' => ['nullable', 'string', 'max:150'],
             'nama_di' => ['nullable', 'string', 'max:150'],
             'status' => ['nullable', 'string', Rule::in(['DRAF', 'MENUNGGU', 'TIDAK_SESUAI', 'SESUAI'])],
+            'bulan' => ['nullable', 'date_format:Y-m'],
             'date_from' => ['nullable', 'date'],
-            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+            'date_to' => $dateToRules,
             'dari' => ['nullable', 'date'],
-            'sampai' => ['nullable', 'date', 'after_or_equal:dari'],
+            'sampai' => $sampaiRules,
             'hasil' => ['nullable', 'string', Rule::in(['MENUNGGU', 'SESUAI', 'TIDAK_SESUAI'])],
             'sort' => ['nullable', 'string', Rule::in(['updated-desc', 'updated-asc', 'kab-asc', 'kab-desc', 'group-asc', 'group-desc', 'di-asc', 'di-desc'])],
             'chart_scope' => ['nullable', 'string', 'max:220'],
             'page' => ['nullable', 'integer', 'min:1'],
         ]);
         $validated['q'] = trim((string) ($validated['q'] ?? ''));
+        $validated['bulan'] = $validated['bulan'] ?? null;
         $validated['date_from'] = $validated['date_from'] ?? $validated['dari'] ?? null;
         $validated['date_to'] = $validated['date_to'] ?? $validated['sampai'] ?? null;
         $validated['status'] = $validated['status'] ?? $validated['hasil'] ?? null;
@@ -66,6 +78,11 @@ class ExecutiveReportFilters
         if (($filters['nama_di'] ?? '') !== '') {
             $query->whereHas('cpclRecord', fn (Builder $cpcl) => $cpcl->where('nama_di', $filters['nama_di']));
         }
+        if (! empty($filters['bulan'])) {
+            $month = CarbonImmutable::createFromFormat('Y-m', $filters['bulan']);
+            $query->whereDate('dikirim_pada', '>=', $month->startOfMonth()->toDateString())
+                ->whereDate('dikirim_pada', '<=', $month->endOfMonth()->toDateString());
+        }
         if (! empty($filters['date_from'])) {
             $query->whereDate('dikirim_pada', '>=', $filters['date_from']);
         }
@@ -74,9 +91,9 @@ class ExecutiveReportFilters
         }
         match ($filters['status'] ?? '') {
             'DRAF' => $query->where('status', 'DRAF'),
-            'MENUNGGU' => $query->where('status', 'TERKIRIM')->whereDoesntHave('verification'),
-            'SESUAI' => $query->whereHas('verification', fn (Builder $verification) => $verification->where('hasil', 'SESUAI')),
-            'TIDAK_SESUAI' => $query->whereHas('verification', fn (Builder $verification) => $verification->where('hasil', 'TIDAK_SESUAI')),
+            'MENUNGGU' => $query->where('status', 'TERKIRIM')->whereDoesntHave('verifications', fn (Builder $verification) => $verification->whereColumn('report_verifications.versi', 'reports.versi')),
+            'SESUAI' => $query->whereHas('verifications', fn (Builder $verification) => $verification->whereColumn('report_verifications.versi', 'reports.versi')->where('hasil', 'SESUAI')),
+            'TIDAK_SESUAI' => $query->whereHas('verifications', fn (Builder $verification) => $verification->whereColumn('report_verifications.versi', 'reports.versi')->where('hasil', 'TIDAK_SESUAI')),
             default => null,
         };
     }

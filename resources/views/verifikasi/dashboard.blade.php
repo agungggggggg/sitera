@@ -168,7 +168,7 @@
                             <td><span class="ticket">{{ $report->nomor_tiket }}</span></td>
                             <td>{{ $report->cpclRecord?->kel_tani ?? '—' }}</td>
                             <td>{{ $report->kabupaten }}</td>
-                            <td><span class="cell-sub">{{ Str::limit($report->verification?->catatan, 100) }}</span></td>
+                            <td><span class="cell-sub">{{ Str::limit($report->currentVerification()?->catatan, 100) }}</span></td>
                             <td><a class="action-link" href="{{ route('verification.show', $report) }}">Detail →</a></td>
                         </tr>
                     @endforeach

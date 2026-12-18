@@ -48,6 +48,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
         Route::post('/laporan/buat/{cpcl}', [ReportPackageController::class, 'store'])->name('reports.package.store');
         Route::get('/laporan/{report}/paket/edit', [ReportPackageController::class, 'edit'])->name('reports.package.edit');
         Route::put('/laporan/{report}/paket', [ReportPackageController::class, 'update'])->name('reports.package.update');
+        Route::get('/laporan/{report}/paket/revisi', [ReportPackageController::class, 'revise'])->name('reports.package.revise');
+        Route::post('/laporan/{report}/paket/revisi', [ReportPackageController::class, 'submitRevision'])->name('reports.package.revise.store');
         Route::get('/laporan/{report}/edit', [ReportController::class, 'edit'])->name('reports.edit');
         Route::put('/laporan/{report}', [ReportController::class, 'update'])->name('reports.update');
         Route::post('/laporan', [ReportController::class, 'store'])->name('reports.store');

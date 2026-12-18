@@ -52,19 +52,84 @@ class CpclImportTest extends TestCase
         $this->actingAs($reporter)->post('/admin/cpcl/import/preview', ['file' => $file])->assertForbidden();
     }
 
-    public function test_import_preview_rejects_xlsx_and_xls_files(): void
+    public function test_import_preview_rejects_corrupt_xlsx_and_xls_files(): void
     {
         $admin = $this->userWithRole('super_admin');
-        $xlsxFile = UploadedFile::fake()->create('cpcl.xlsx', 10, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $corruptXlsxFile = UploadedFile::fake()->create('cpcl.xlsx', 10, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
         $xlsFile = UploadedFile::fake()->create('cpcl.xls', 10, 'application/vnd.ms-excel');
 
-        $this->actingAs($admin)->post('/admin/cpcl/import/preview', ['file' => $xlsxFile])
+        $this->actingAs($admin)->post('/admin/cpcl/import/preview', ['file' => $corruptXlsxFile])
             ->assertSessionHasErrors('file');
         $this->actingAs($admin)->post('/admin/cpcl/import/preview', ['file' => $xlsFile])
             ->assertSessionHasErrors('file');
 
         $this->assertDatabaseCount('cpcl_import_batches', 0);
         $this->assertDatabaseCount('cpcl_records', 0);
+    }
+
+    public function test_super_admin_can_import_valid_xlsx_with_comma_decimals_and_region_normalization(): void
+    {
+        $admin = $this->userWithRole('super_admin');
+        $xlsxPath = $this->buildXlsxFile([
+            ['TEMPLATE DATA DAERAH IRIGASI (SIAP ISI)'],
+            ['No.', 'Nama DI', 'Kewenangan', 'Keterangan', 'Provinsi', 'Kab_Kota', 'Kecamatan', 'Desa/Kelurahan', 'Kel_Tani', 'Nama Ketua', 'Realisasi', 'Luas_ha', 'X', 'Y'],
+            ['1', 'DI Cipunagara', 'Kabupaten/Kota', 'Pusat-P1', 'jawa barat', 'Kab. Subang', 'Pamanukan', 'Mulyasari', 'P3A XLSX', 'Budi', '1', '25,5', '107,1234', '-6,1234'],
+            ['2', 'DI Mataram', 'Pusat', 'Pusat-P1', 'DI Yogyakarta', 'Sleman', 'Seyegan', 'Margokaton', 'P3A DIY', 'Budi Santoso', '1', '24,0', '110,3017', '-7,7289'],
+        ]);
+
+        try {
+            $upload = new UploadedFile(
+                $xlsxPath,
+                'cpcl-valid.xlsx',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                null,
+                true
+            );
+
+            $this->actingAs($admin)->post('/admin/cpcl/import/preview', ['file' => $upload])
+                ->assertOk()
+                ->assertSee('Baru valid')
+                ->assertSee('P3A XLSX');
+
+            $batch = CpclImportBatch::query()->latest()->firstOrFail();
+            $this->assertSame(['Baru valid' => 2, 'Duplikat' => 0, 'Konflik' => 0, 'Tidak valid' => 0], $batch->summary);
+
+            $this->post('/admin/cpcl/import/' . $batch->id . '/confirm')
+                ->assertRedirect(route('admin.index', ['view' => 'imports']));
+
+            $this->assertDatabaseHas('cpcl_records', [
+                'nama_di' => 'DI Cipunagara',
+                'provinsi' => 'Jawa Barat',
+                'kabupaten' => 'Subang',
+                'kel_tani' => 'P3A XLSX',
+                'luas_ha' => 25.5,
+            ]);
+            $this->assertDatabaseHas('cpcl_records', [
+                'nama_di' => 'DI Mataram',
+                'provinsi' => 'Daerah Istimewa Yogyakarta',
+                'kabupaten' => 'Sleman',
+                'kel_tani' => 'P3A DIY',
+            ]);
+        } finally {
+            @unlink($xlsxPath);
+        }
+    }
+
+    public function test_import_preview_rejects_out_of_range_coordinates_and_overlong_fields(): void
+    {
+        $admin = $this->userWithRole('super_admin');
+        $overlongDi = str_repeat('A', 151);
+        $csv = "No.,Nama DI,Kewenangan,Keterangan,Provinsi,Kab_Kota,Kecamatan,Desa/Kelurahan,Kel_Tani,Nama Ketua,Realisasi,Luas_ha,X,Y\n"
+            . "1,DI Bad Coord,Kabupaten/Kota,Ref,Jawa Barat,Subang,Pamanukan,Mulyasari,P3A BadCoord,Ali,1,10,250.0,-6.0\n"
+            . "2,{$overlongDi},Kabupaten/Kota,Ref,Jawa Barat,Subang,Pamanukan,Desa2,P3A Long,Ali,1,10,107.0,-6.0\n";
+        $file = UploadedFile::fake()->createWithContent('invalid-ranges.csv', $csv);
+
+        $this->actingAs($admin)->post('/admin/cpcl/import/preview', ['file' => $file])->assertOk();
+        $batch = CpclImportBatch::query()->latest()->firstOrFail();
+
+        $this->assertSame(['Baru valid' => 0, 'Duplikat' => 0, 'Konflik' => 0, 'Tidak valid' => 2], $batch->summary);
+        $this->assertStringContainsString('-180', $batch->rows[0]['_reason']);
+        $this->assertStringContainsString('150', $batch->rows[1]['_reason']);
     }
 
     public function test_template_xlsx_matches_styled_spreadsheet_and_csv_export_imports_cleanly(): void
@@ -239,5 +304,38 @@ class CpclImportTest extends TestCase
         $role = Role::firstOrCreate(['code' => $code], ['name' => $code]);
 
         return User::factory()->create(['role_id' => $role->id]);
+    }
+
+    /**
+     * @param  array<int, array<int, string>>  $rows
+     */
+    private function buildXlsxFile(array $rows): string
+    {
+        $tmpPath = tempnam(sys_get_temp_dir(), 'sitera_test_xlsx_');
+        $this->assertNotFalse($tmpPath);
+
+        $zip = new \ZipArchive;
+        $this->assertTrue($zip->open($tmpPath, \ZipArchive::OVERWRITE) === true);
+
+        $sheetRows = '';
+        foreach ($rows as $rowIndex => $row) {
+            $r = $rowIndex + 1;
+            $cells = '';
+            foreach ($row as $colIndex => $val) {
+                $col = chr(65 + $colIndex);
+                $escaped = htmlspecialchars($val, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+                $cells .= '<c r="'.$col.$r.'" t="inlineStr"><is><t>'.$escaped.'</t></is></c>';
+            }
+            $sheetRows .= '<row r="'.$r.'">'.$cells.'</row>';
+        }
+
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>');
+        $zip->addFromString('xl/worksheets/sheet1.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'.$sheetRows.'</sheetData></worksheet>');
+        $zip->close();
+
+        return $tmpPath;
     }
 }

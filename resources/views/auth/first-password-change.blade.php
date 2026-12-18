@@ -89,7 +89,7 @@
                 <label for="password">Password Baru</label>
                 <div class="activation-input">
                     <span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
-                    <input id="password" name="password" type="password" minlength="8" required autocomplete="new-password" placeholder="Buat password baru, minimal 8 karakter">
+                    <input id="password" name="password" type="password" minlength="10" required autocomplete="new-password" placeholder="Buat password baru, minimal 10 karakter">
                     <button class="show-password" id="toggle-password" type="button" aria-label="Tampilkan password" aria-pressed="false">
                         <svg class="eye-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
                         <svg class="eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.2A10.9 10.9 0 0 1 12 5c6.4 0 10 7 10 7a17.8 17.8 0 0 1-3.3 4.1M6.1 6.6A17.6 17.6 0 0 0 2 12s3.6 7 10 7a10.7 10.7 0 0 0 4.4-.9"/><path d="M2 2l20 20"/></svg>
@@ -101,11 +101,11 @@
                 <label for="password_confirmation">Verifikasi Password</label>
                 <div class="activation-input">
                     <span class="field-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
-                    <input id="password_confirmation" name="password_confirmation" type="password" minlength="8" required autocomplete="new-password" placeholder="Masukkan kembali password baru">
+                    <input id="password_confirmation" name="password_confirmation" type="password" minlength="10" required autocomplete="new-password" placeholder="Masukkan kembali password baru">
                 </div>
             </div>
 
-            <p class="activation-help">Isi Nama PIC dan Nomor Kontak PIC yang dapat dihubungi. Ketik ulang email akun untuk verifikasi tambahan. Password baru minimal 8 karakter dan <strong>harus berbeda dari password bawaan</strong>.</p>
+            <p class="activation-help">Isi Nama PIC dan Nomor Kontak PIC yang dapat dihubungi. Ketik ulang email akun untuk verifikasi tambahan. Password baru minimal 10 karakter dan <strong>harus berbeda dari password bawaan</strong>.</p>
             <button class="activation-submit" type="submit">Verifikasi &amp; Aktifkan Akun</button>
         </form>
 

@@ -23,12 +23,17 @@ class AuditLogController extends Controller
         abort_unless($request->user()?->role?->code === 'super_admin'
             && $request->user()->is_active && ! $request->user()->must_change_password, 403);
 
+        $dateToRules = ['nullable', 'date_format:Y-m-d'];
+        if ($request->filled('date_from')) {
+            $dateToRules[] = 'after_or_equal:date_from';
+        }
+
         $filters = $request->validate([
             'q' => ['nullable', 'string', 'max:200'],
             'action' => ['nullable', 'string', Rule::in(AuditLog::ACTIONS)],
             'result' => ['nullable', 'string', Rule::in(AuditLog::RESULTS)],
             'date_from' => ['nullable', 'date_format:Y-m-d'],
-            'date_to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:date_from'],
+            'date_to' => $dateToRules,
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
             'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ]);

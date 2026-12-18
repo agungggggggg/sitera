@@ -41,7 +41,7 @@ class ExecutiveUiTest extends TestCase
         $this->actingAs($executive)
             ->get('/monitoring')
             ->assertOk()
-            ->assertSee('Rekap paket laporan')
+            ->assertSee('Rekap laporan')
             ->assertSee('Jawa Barat')
             ->assertSee('LP-20261101-0001')
             ->assertSee('Detail')

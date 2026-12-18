@@ -1,17 +1,29 @@
 @extends('layouts.sitera-pelapor')
 
-@section('title', ($report ? 'Edit Draf' : 'Dokumen Pelaporan') . ' — SITERA')
+@php($isRevision = $isRevision ?? false)
+@php($revisionVerification = $isRevision ? $report?->currentVerification() : null)
+@section('title', ($isRevision ? 'Revisi Paket' : ($report ? 'Edit Draf' : 'Dokumen Pelaporan')) . ' — SITERA')
 @section('suppress_layout_errors', '1')
 
 @section('content')
 <div class="page-heading">
     <div>
-        <div class="breadcrumb"><a href="{{ route('reports.create') }}">Pilih CPCL</a><span>/</span><strong>Dokumen laporan</strong></div>
-        <h1>{{ $report ? 'Lanjutkan draf' : 'Dokumen pelaporan' }}</h1>
-        <p>Pastikan dokumen sesuai dengan CPCL yang dipilih. Draf dapat disimpan dan dilanjutkan nanti.</p>
+        <div class="breadcrumb"><a href="{{ $isRevision ? route('reports.show', $report) : route('reports.create') }}">{{ $isRevision ? 'Detail Laporan' : 'Pilih CPCL' }}</a><span>/</span><strong>{{ $isRevision ? 'Revisi paket (Versi ' . ($report->versi + 1) . ')' : 'Dokumen laporan' }}</strong></div>
+        <h1>{{ $isRevision ? 'Perbaiki & Kirim Revisi (Versi ' . ($report->versi + 1) . ')' : ($report ? 'Lanjutkan draf' : 'Dokumen pelaporan') }}</h1>
+        <p>{{ $isRevision ? 'Unggah ulang dokumen yang perlu diperbaiki. Dokumen yang tidak diubah akan tetap menggunakan berkas versi sebelumnya.' : 'Pastikan dokumen sesuai dengan CPCL yang dipilih. Draf dapat disimpan dan dilanjutkan nanti.' }}</p>
     </div>
     <span class="draft-pill">{{ $report?->nomor_tiket ?? 'Draf baru' }}</span>
 </div>
+
+@if ($isRevision && $revisionVerification)
+    <div class="notice" role="status">
+        <span class="notice-icon">!</span>
+        <div>
+            <strong>Catatan Verifikator (Versi {{ $revisionVerification->versi }}):</strong>
+            <span>{{ $revisionVerification->catatan ?: 'Perbaiki berkas yang belum sesuai.' }}</span>
+        </div>
+    </div>
+@endif
 
 @if ($errors->any())
     <div class="notice notice-error" role="alert">
@@ -40,13 +52,15 @@
                     <h2>Dokumen pelaporan</h2>
                     <p>Data identitas diambil dari referensi CPCL.</p>
                 </div>
-                <span class="draft-pill">{{ $report ? 'Draf' : 'Draf baru' }}</span>
+                <span class="draft-pill">{{ $isRevision ? 'Revisi V' . ($report->versi + 1) : ($report ? 'Draf' : 'Draf baru') }}</span>
             </div>
 
             <div class="selected-cpcl">
                 <div class="selected-cpcl-head">
                     <span class="section-kicker">CPCL TERPILIH · #{{ $cpcl->id }}</span>
-                    <a class="text-action" href="{{ route('reports.create') }}">Ganti CPCL</a>
+                    @if (! $isRevision)
+                        <a class="text-action" href="{{ route('reports.create') }}">Ganti CPCL</a>
+                    @endif
                 </div>
                 <h3>{{ $cpcl->kel_tani }}</h3>
                 <p>{{ $cpcl->nama_di }} · {{ $cpcl->kecamatan }}, {{ $cpcl->kabupaten }}, {{ $cpcl->provinsi }}</p>
@@ -65,9 +79,9 @@
                 <span class="required-label">* Wajib</span>
             </div>
 
-            <form id="package-form" method="post" enctype="multipart/form-data" action="{{ $report ? route('reports.package.update', $report) : route('reports.package.store', $cpcl) }}">
+            <form id="package-form" method="post" enctype="multipart/form-data" action="{{ $isRevision ? route('reports.package.revise.store', $report) : ($report ? route('reports.package.update', $report) : route('reports.package.store', $cpcl)) }}">
                 @csrf
-                @if ($report)
+                @if ($report && ! $isRevision)
                     @method('PUT')
                 @endif
                 @foreach ([
@@ -96,9 +110,13 @@
 
                 <div class="form-error" id="form-error" role="alert" hidden></div>
                 <div class="form-actions">
-                    <a class="btn btn-outline" href="{{ $report ? route('reports.index') : route('reports.create') }}">Kembali</a>
-                    <button class="btn btn-secondary" type="submit" name="_action" value="draft">Simpan Draf</button>
-                    <button class="btn btn-primary" type="submit" name="_action" value="submit">Tinjau &amp; Kirim <span>→</span></button>
+                    <a class="btn btn-outline" href="{{ $isRevision ? route('reports.show', $report) : ($report ? route('reports.index') : route('reports.create')) }}">Kembali</a>
+                    @if ($isRevision)
+                        <button class="btn btn-primary" type="submit">Kirim Revisi <span>→</span></button>
+                    @else
+                        <button class="btn btn-secondary" type="submit" name="_action" value="draft">Simpan Draf</button>
+                        <button class="btn btn-primary" type="submit" name="_action" value="submit">Tinjau &amp; Kirim <span>→</span></button>
+                    @endif
                 </div>
             </form>
         </section>

@@ -55,6 +55,7 @@
     <a class="nav-item {{ $activeView === 'cpcl' ? 'active' : '' }}" href="{{ route('admin.index', ['view' => 'cpcl']) }}"><span class="nav-icon">@include('partials.icon', ['name' => 'file-text'])</span>Data CPCL</a>
     <a class="nav-item {{ $activeView === 'imports' ? 'active' : '' }}" href="{{ route('admin.index', ['view' => 'imports']) }}"><span class="nav-icon">@include('partials.icon', ['name' => 'upload'])</span>Impor CPCL</a>
     <a class="nav-item {{ $activeView === 'audit' ? 'active' : '' }}" href="{{ route('admin.index', ['view' => 'audit']) }}"><span class="nav-icon">@include('partials.icon', ['name' => 'clock'])</span>Audit Log</a>
+    @include('partials.sidebar-watermark')
 </nav>
 <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 <main class="workspace">
@@ -305,7 +306,7 @@
             <div class="cpcl-import-head">
                 <div>
                     <h2>Impor data CPCL</h2>
-                    <p>Alur tambah saja: unggah file CSV, periksa pemetaan 14 kolom, validasi pratinjau, lalu konfirmasi.</p>
+                    <p>Alur tambah saja: unggah file CSV atau Excel (.xlsx), periksa pemetaan 14 kolom, validasi pratinjau, lalu konfirmasi.</p>
                 </div>
                 <a class="btn btn-outline btn-sm" href="{{ route('admin.cpcl.import.template') }}">Template Excel (.xlsx)</a>
             </div>
@@ -366,10 +367,10 @@
                             <span class="cpcl-csv-upload-icon" aria-hidden="true">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/></svg>
                             </span>
-                            <strong>Pilih file CSV</strong>
-                            <small>Format unggahan yang didukung: .csv. Jika mengisi menggunakan Template Excel (.xlsx), simpan terlebih dahulu sebagai CSV (.csv) sebelum diunggah (maks. 10 MB, 5.000 baris).</small>
+                            <strong>Pilih file CSV atau Excel (.xlsx)</strong>
+                            <small>Format unggahan yang didukung: .csv dan .xlsx (maks. 10 MB, 10.000 baris).</small>
                             <span class="btn btn-outline btn-sm cpcl-csv-choose-btn">Pilih File</span>
-                            <input id="import-file" type="file" name="file" accept=".csv,text/csv" required>
+                            <input id="import-file" type="file" name="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
                         </label>
                         <noscript>
                             <div class="form-actions"><button class="btn btn-primary btn-sm" type="submit">Validasi &amp; Pratinjau</button></div>
@@ -769,14 +770,33 @@
     const handleFile = async (file) => {
         clearError();
         if (!file) return;
-        if (!file.name.toLowerCase().endsWith('.csv')) {
+        const lowerName = file.name.toLowerCase();
+        const isCsv = lowerName.endsWith('.csv');
+        const isXlsx = lowerName.endsWith('.xlsx');
+        if (!isCsv && !isXlsx) {
             fileInput.value = '';
-            showError('Format impor CPCL hanya mendukung file CSV (.csv).');
+            showError('Format impor CPCL hanya mendukung file CSV (.csv) atau Excel (.xlsx).');
             return;
         }
         if (file.size > 10 * 1024 * 1024) {
             fileInput.value = '';
-            showError('Ukuran file CSV maksimal 10 MB.');
+            showError('Ukuran file impor maksimal 10 MB.');
+            return;
+        }
+
+        if (isXlsx) {
+            parsedRows = [];
+            if (pagerEl) pagerEl.replaceChildren();
+            fieldKeys.forEach(key => {
+                const input = importForm.querySelector('[data-csv-preview-field="' + key + '"]');
+                if (input) input.value = 'Dipetakan di server';
+            });
+            if (fileNameEl) fileNameEl.textContent = file.name;
+            if (metaDetailEl) {
+                const sizeMb = (file.size / 1048576).toFixed(2);
+                metaDetailEl.textContent = 'File Excel (.xlsx) · ' + sizeMb + ' MB · Siap divalidasi dan dipetakan di server';
+            }
+            setStep(2);
             return;
         }
 
@@ -816,9 +836,9 @@
             });
             if (!hasValue) continue;
             rows.push(record);
-            if (rows.length > 5000) {
+            if (rows.length > 10000) {
                 fileInput.value = '';
-                showError('Maksimal 5.000 baris data per file.');
+                showError('Maksimal 10.000 baris data per file.');
                 return;
             }
         }
@@ -866,6 +886,7 @@
 })();
 </script>
 <script src="{{ asset('sitera/sidebar.js') }}"></script>
+<script src="{{ asset('sitera/ux-enhance.js') }}" defer></script>
 <script src="{{ asset('sitera/filter-controls.js') }}"></script>
 </body>
 </html>

@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -19,6 +20,14 @@ class AdminPasswordResetController extends Controller
 
     public function reset(User $user): RedirectResponse
     {
+        if ($user->is(request()->user())) {
+            throw ValidationException::withMessages(['user' => 'Akun Super Admin yang sedang digunakan tidak dapat direset dari menu ini.']);
+        }
+
+        if (! $user->is_active && ! $user->must_change_password) {
+            throw ValidationException::withMessages(['user' => 'Aktifkan akun terlebih dahulu sebelum mereset password.']);
+        }
+
         $defaultPassword = config('sitera.default_password');
 
         if (! is_string($defaultPassword) || $defaultPassword === '') {

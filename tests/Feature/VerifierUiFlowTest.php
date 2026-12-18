@@ -109,6 +109,8 @@ class VerifierUiFlowTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('sort');
         $this->actingAs($verifier)->getJson('/verifikasi?date_from=2026-11-10&date_to=2026-11-01')
             ->assertUnprocessable()->assertJsonValidationErrors('date_to');
+        $this->actingAs($verifier)->get('/verifikasi?date_to=2026-11-30')
+            ->assertOk();
     }
 
     private function user(string $roleCode): User

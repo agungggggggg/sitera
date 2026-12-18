@@ -5,8 +5,8 @@
 
 @section('content')
 @php
-    $report = $report->loadMissing(['verification.verifier', 'cpclRecord', 'user']);
-    $verification = $report->verification;
+    $report = $report->loadMissing(['verifications.verifier', 'verification.verifier', 'cpclRecord', 'user']);
+    $verification = $report->currentVerification();
     $currentAttachments = $report->attachments->where('versi', $report->versi)->sortBy('kategori');
     $extraAttachments = $currentAttachments->whereNotIn('kategori', ['BAST', 'LPJ', 'DOKUMENTASI']);
     $categories = [
@@ -146,15 +146,16 @@
                     </div>
                     <time>{{ $report->dikirim_pada?->translatedFormat('j M Y') ?? '—' }}</time>
                 </div>
-                @if ($verification)
+                @foreach ($report->verifications->sortByDesc('versi') as $verItem)
+                    @php($verLabel = $verItem->hasil === 'SESUAI' ? 'Sesuai' : 'Tidak sesuai')
                     <div class="review-history-item">
                         <div>
-                            <strong>Hasil {{ $resultLabel }}</strong>
-                            <small>{{ $verification->verifier?->name ?? 'Verifikator Pusat' }} · {{ $verification->catatan ?: 'Tanpa catatan.' }}</small>
+                            <strong>Versi {{ $verItem->versi }} · Hasil {{ $verLabel }}</strong>
+                            <small>{{ $verItem->verifier?->name ?? 'Verifikator Pusat' }} · {{ $verItem->catatan ?: 'Tanpa catatan.' }}</small>
                         </div>
-                        <time>{{ $verification->diperiksa_pada?->translatedFormat('j M Y') ?? '—' }}</time>
+                        <time>{{ $verItem->diperiksa_pada?->translatedFormat('j M Y') ?? '—' }}</time>
                     </div>
-                @endif
+                @endforeach
             </div>
         </section>
     </div>

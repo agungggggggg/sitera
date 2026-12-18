@@ -26,7 +26,7 @@ class AdminUserManagementTest extends TestCase
 
         $user = User::where('email', 'pelapor@example.test')->firstOrFail();
         $this->assertSame('pelapor_daerah', $user->role->code);
-        $this->assertNull($user->username);
+        $this->assertSame('pelapor', $user->username);
         $this->assertSame('Pengguna Baru', $user->name);
         $this->assertNull($user->contact);
         $this->assertSame('Jawa Barat', $user->provinsi);
@@ -50,6 +50,28 @@ class AdminUserManagementTest extends TestCase
         ])->assertSessionHasErrors('email');
 
         $this->assertSame(1, User::query()->count());
+    }
+
+    public function test_created_account_derives_username_from_email_prefix_and_can_login_with_it(): void
+    {
+        config(['sitera.default_password' => 'Local-test-default-22!']);
+        $admin = $this->userWithRole('super_admin');
+
+        $this->actingAs($admin)->post('/admin/users', [
+            'email' => 'pelaporsubang@sitera.test',
+            'role' => 'pelapor_daerah',
+            'provinsi' => 'Jawa Barat',
+            'kabupaten' => 'Subang',
+        ])->assertRedirect('/admin-only?view=accounts');
+
+        $user = User::where('email', 'pelaporsubang@sitera.test')->firstOrFail();
+        $this->assertSame('pelaporsubang', $user->username);
+
+        $this->post('/logout');
+        $this->post('/login', [
+            'login' => 'pelaporsubang',
+            'password' => 'Local-test-default-22!',
+        ])->assertRedirect('/password/first-login');
     }
 
     public function test_non_admin_cannot_create_user_accounts(): void

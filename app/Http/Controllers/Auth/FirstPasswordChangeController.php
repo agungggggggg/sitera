@@ -29,12 +29,24 @@ class FirstPasswordChangeController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'contact' => ['nullable', 'string', 'max:50'],
             'email_confirmation' => ['required', 'string', 'email', 'max:255'],
-            'password' => ['required', 'string', 'min:8', 'confirmed', 'max:255'],
+            'password' => ['required', 'string', 'min:10', 'confirmed', 'max:255'],
         ]);
 
         if (mb_strtolower(trim($validated['email_confirmation'])) !== mb_strtolower((string) $user->email)) {
             throw ValidationException::withMessages([
                 'email_confirmation' => 'Email yang diketik ulang tidak cocok dengan email akun ini.',
+            ]);
+        }
+
+        $normalizedPassword = mb_strtolower(trim($validated['password']));
+        $forbiddenValues = array_filter([
+            $user->username ? mb_strtolower(trim((string) $user->username)) : null,
+            $user->email ? mb_strtolower(trim((string) $user->email)) : null,
+            $user->kabupaten ? mb_strtolower(trim((string) $user->kabupaten)) : null,
+        ]);
+        if (in_array($normalizedPassword, $forbiddenValues, true)) {
+            throw ValidationException::withMessages([
+                'password' => 'Password baru tidak boleh sama dengan username, email, atau nama kabupaten.',
             ]);
         }
 

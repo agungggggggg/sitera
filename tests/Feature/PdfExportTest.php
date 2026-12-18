@@ -62,17 +62,54 @@ class PdfExportTest extends TestCase
         $this->assertFalse(str_contains($response->getContent(), mb_convert_encoding($excluded->nomor_tiket, 'UTF-16BE')));
     }
 
-    public function test_pimpinan_monitoring_links_to_pdf_export(): void
+    public function test_pimpinan_monitoring_links_to_excel_export(): void
     {
         $this->actingAs($this->person('pimpinan_kementan'))
             ->get('/monitoring')
             ->assertOk()
-            ->assertSee('format=pdf', false);
+            ->assertSee('format=xlsx', false)
+            ->assertDontSee('format=pdf', false);
     }
 
     public function test_super_admin_cannot_export_pdf(): void
     {
         $this->actingAs($this->person('super_admin'))->get('/ekspor?format=pdf')->assertForbidden();
+    }
+
+    public function test_pdf_export_rejects_requests_exceeding_max_pdf_rows(): void
+    {
+        $executive = $this->person('pimpinan_kementan');
+        $owner = $this->person('pelapor_daerah');
+        $limit = \App\Http\Controllers\Exports\ExportController::MAX_PDF_ROWS;
+
+        $rows = [];
+        $now = now()->toDateTimeString();
+        for ($i = 1; $i <= $limit + 1; $i++) {
+            $rows[] = [
+                'user_id' => $owner->id,
+                'nomor_tiket' => 'LP-20261101-'.str_pad((string) $i, 4, '0', STR_PAD_LEFT),
+                'status' => 'TERKIRIM',
+                'versi' => 1,
+                'tanggal_kejadian' => '2026-10-30',
+                'provinsi' => 'Jawa Barat',
+                'kabupaten' => 'Subang',
+                'jenis_kerusakan' => 'Saluran Sekunder',
+                'deskripsi' => 'Uji batas ekspor PDF.',
+                'sumber_isian' => 'MANUAL',
+                'dikirim_pada' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+        Report::insert($rows);
+
+        $this->actingAs($executive)->getJson('/ekspor?format=pdf')
+            ->assertUnprocessable()
+            ->assertJsonStructure(['message']);
+
+        $this->actingAs($executive)->from('/ekspor')->get('/ekspor?format=pdf')
+            ->assertRedirect('/ekspor')
+            ->assertSessionHasErrors('export');
     }
 
     private function person(string $code): User

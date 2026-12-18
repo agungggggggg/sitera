@@ -21,9 +21,9 @@ class AdminCpclImportController extends Controller
     public function preview(Request $request, CpclSpreadsheetReader $reader, CpclImportClassifier $classifier): View|RedirectResponse
     {
         $validated = $request->validate([
-            'file' => ['required', 'file', 'max:10240', 'mimes:csv,txt'],
+            'file' => ['required', 'file', 'max:10240', 'mimes:csv,txt,xlsx'],
         ], [
-            'file.mimes' => 'Format impor CPCL hanya mendukung file CSV (.csv).',
+            'file.mimes' => 'Format impor CPCL hanya mendukung file CSV (.csv) atau Excel (.xlsx).',
         ]);
 
         try {
@@ -34,9 +34,9 @@ class AdminCpclImportController extends Controller
                 ->withInput();
         }
 
-        if (count($rows) > 5000) {
+        if (count($rows) > 10000) {
             return redirect()->route('admin.index', ['view' => 'imports'])
-                ->withErrors(['file' => 'Maksimal 5.000 baris data per file.']);
+                ->withErrors(['file' => 'Maksimal 10.000 baris data per file.']);
         }
 
         [$classified, $summary] = $classifier->classify($rows);

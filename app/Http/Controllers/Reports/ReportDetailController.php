@@ -21,7 +21,7 @@ class ReportDetailController extends Controller
             404,
         );
 
-        $report->load(['user', 'originalReport', 'correction', 'attachments', 'verification', 'cpclRecord']);
+        $report->load(['user', 'originalReport', 'correction', 'attachments', 'verification', 'verifications.verifier', 'cpclRecord']);
 
         if ($isOwner && $report->cpcl_id !== null) {
             return view('reports.package-show', ['report' => $report]);

@@ -27,7 +27,21 @@ class AdminAccountActionsTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.users.verify-pic', $reporter))
             ->assertRedirect('/admin-only?view=accounts')
-            ->assertSessionHas('status');
+            ->assertSessionHas('status', 'PIC akun pending-pic berhasil diverifikasi. Status aktivasi password tidak berubah.');
+
+        $emailOnlyReporter = $this->user('pelapor_daerah', [
+            'username' => null,
+            'email' => 'email-only-pic@example.test',
+            'contact' => '08111111111',
+            'is_active' => false,
+            'must_change_password' => true,
+            'pic_verified_at' => null,
+            'pic_verified_by' => null,
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.users.verify-pic', $emailOnlyReporter))
+            ->assertRedirect('/admin-only?view=accounts')
+            ->assertSessionHas('status', 'PIC akun email-only-pic@example.test berhasil diverifikasi. Status aktivasi password tidak berubah.');
 
         $this->assertNotNull($reporter->fresh()->pic_verified_at);
         $this->assertSame($admin->id, $reporter->fresh()->pic_verified_by);

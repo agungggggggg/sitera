@@ -37,7 +37,7 @@
 .leader-detail-fields{grid-template-columns:repeat(3,minmax(0,1fr));padding:0 18px 18px}
 .leader-detail-fields .detail-field{min-width:0;padding:11px;border:1px solid #e5edf0;border-radius:8px;background:#fbfdfe}
 .leader-detail-fields .detail-field small{display:block;color:#82969e;font-size:8px;text-transform:uppercase;letter-spacing:.05em}
-.leader-detail-fields .detail-field strong{display:block;margin-top:4px;color:#31515e;font-size:10px;overflow-wrap:anywhere}
+.leader-detail-fields .detail-field strong{display:block;margin-top:4px;color:#31515e;font-size:10px;overflow-wrap:break-word;word-break:normal}
 .leader-detail-note{margin-top:13px}
 @media(max-width:1100px){.leader-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.leader-grid,.leader-lower-grid,.leader-detail-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.leader-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.leader-filters .search-control{min-width:100%;flex-basis:100%}.leader-filters .filter-control{flex:1 1 calc(50% - 8px);min-width:0}.leader-filters .date-filter{flex:1 1 calc(50% - 8px);min-width:0}.leader-filters .date-filter .filter-control{width:100%;min-width:0}.status-chart-row{grid-template-columns:112px minmax(40px,1fr) 24px;gap:7px}.leader-detail-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-panel-heading{align-items:flex-start}.filter-panel-heading .btn{flex:none}}
@@ -69,6 +69,7 @@
   .filter-panel-heading .btn{min-height:44px}
   .leader-filters{align-items:stretch}
   .leader-filters .filter-control{height:44px;min-height:44px}
+  .leader-filters select.filter-control{height:auto;min-height:44px;padding:12px 22px 12px 10px;line-height:1.35}
   .leader-filters .date-filter .filter-control{height:44px;min-height:44px;max-height:44px;flex:0 0 44px}
   .leader-filters .date-filter{
     flex:1 1 calc(50% - 8px);
@@ -119,4 +120,52 @@
   .cpcl-donut-legend{width:100%;max-width:350px;margin:0 auto}
   .cpcl-donut-item{min-height:39px}
   .cpcl-chart-note{margin:0 15px}
+}
+
+/* Detail laporan · Ketersediaan dokumen */
+.document-panel{padding-bottom:6px}
+.review-documents{padding:0 18px 6px}
+.review-document{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 0;border-top:1px solid #edf2f4}
+.review-document-mark{width:42px;height:40px;display:grid;place-items:center;flex:none;border-radius:8px;background:#fff0ef;color:#af4b48;font-size:9px;font-weight:800;letter-spacing:.03em}
+.review-document-mark.pptx{background:#fff4e8;color:#b66c24}
+.review-document-copy{min-width:0;display:grid;gap:3px}
+.review-document-copy strong{display:block;color:#31515e;font-size:10.5px;font-weight:750;overflow-wrap:anywhere}
+.review-document-copy small{display:block;color:#82969e;font-size:9px;line-height:1.4}
+.review-document-meta{display:inline-flex;align-items:center;justify-content:center;padding:5px 9px;border-radius:999px;background:#f0f3f5;color:#6f848d;font-size:9px;font-weight:750;white-space:nowrap}
+.review-document-meta.is-available{background:#e9f5ed;color:#27764d}
+.review-document-meta.is-missing{background:#f2f5f7;color:#7c8f98}
+@media(max-width:620px){
+  .review-document{grid-template-columns:38px minmax(0,1fr);gap:10px}
+  .review-document-mark{width:38px;height:36px}
+  .review-document-meta{grid-column:2;justify-self:start}
+}
+
+/* Modal Ekspor Excel Pimpinan */
+body.export-modal-open{overflow:hidden}
+.sitera-export-modal[hidden]{display:none!important}
+.sitera-export-modal{position:fixed;inset:0;z-index:110;display:grid;place-items:center;padding:24px 16px;background:rgba(11,42,58,.46);backdrop-filter:blur(2px)}
+.sitera-export-dialog{width:min(540px,100%);border:1.5px solid #2b7ea6;border-radius:12px;background:#fff;box-shadow:0 24px 64px rgba(8,34,49,.26);overflow:hidden}
+.sitera-export-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #d9e6ec;background:#fff}
+.sitera-export-kicker{display:block;color:#086288;font-size:8.5px;font-weight:800;letter-spacing:.08em;margin-bottom:2px}
+.sitera-export-head h2{margin:0;color:#203f4c;font:800 13.5px Manrope,sans-serif}
+.sitera-export-close{width:32px;height:32px;display:grid;place-items:center;flex:none;border:0;border-radius:50%;background:#354752;color:#fff;cursor:pointer;transition:background-color .15s ease,transform .15s ease}
+.sitera-export-close:hover{background:#086288;transform:scale(1.04)}
+.sitera-export-close svg{width:16px;height:16px;display:block}
+.sitera-export-body{padding:18px 20px 20px;display:grid;gap:14px}
+.sitera-export-summary{padding:10px 12px;border:1px solid #dceaf0;border-radius:8px;background:#f4f9fc}
+.sitera-export-summary strong{display:block;color:#234c66;font-size:10px;font-weight:750}
+.sitera-export-summary p{margin:3px 0 0;color:#627b87;font-size:10px;line-height:1.45}
+.sitera-export-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sitera-export-field{display:grid;gap:5px}
+.sitera-export-field label{color:#496877;font-size:10px;font-weight:700}
+.sitera-export-field select,.sitera-export-field input{width:100%;height:38px;padding:0 10px;border:1px solid #cbdbe3;border-radius:8px;background:#fff;color:#17323d;font-size:11px}
+.sitera-export-field select:disabled{background:#f4f7f9;color:#8fa1aa;cursor:not-allowed}
+.sitera-export-divider{display:flex;align-items:center;gap:10px;color:#8295a0;font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.sitera-export-divider:before,.sitera-export-divider:after{content:"";flex:1;height:1px;background:#e6eef2}
+.sitera-export-note{margin:0;color:#788c95;font-size:9.5px;line-height:1.5}
+.sitera-export-foot{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding-top:4px;border-top:1px solid #edf2f4}
+@media(max-width:540px){
+  .sitera-export-grid{grid-template-columns:1fr}
+  .sitera-export-foot{flex-direction:column-reverse;align-items:stretch}
+  .sitera-export-foot .btn{width:100%;min-height:42px}
 }

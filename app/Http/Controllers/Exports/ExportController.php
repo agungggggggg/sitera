@@ -15,6 +15,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportController extends Controller
 {
+    public const MAX_PDF_ROWS = 1000;
+
     public function download(Request $request, ReportXlsxExporter $xlsxExporter, ReportPdfExporter $pdfExporter, ReportCsvExporter $csvExporter): Response|View
     {
         $role = $request->user()->role?->code;
@@ -36,6 +38,19 @@ class ExportController extends Controller
         $filters = app(ExecutiveReportFilters::class)->filters($request);
         app(ExecutiveReportFilters::class)->applyFilters($query, $filters);
         app(ExecutiveReportFilters::class)->applySort($query, $filters['sort']);
+
+        if ($format === 'pdf') {
+            $count = (clone $query)->count();
+            if ($count > self::MAX_PDF_ROWS) {
+                $message = 'Data terlalu banyak untuk ekspor PDF ('.$count.' baris, maksimal '.number_format(self::MAX_PDF_ROWS, 0, ',', '.').' baris). Gunakan filter wilayah/tanggal atau unduh format Excel (.xlsx) / CSV.';
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => $message], 422);
+                }
+
+                return redirect()->to($request->headers->get('referer') ?: route('exports.csv'))
+                    ->withErrors(['export' => $message]);
+            }
+        }
 
         $reports = $query->get();
 

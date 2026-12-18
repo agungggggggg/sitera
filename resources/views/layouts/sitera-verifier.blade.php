@@ -27,8 +27,9 @@
 </header>
 <nav class="main-nav" id="main-nav" aria-label="Navigasi Verifikator">
     <a class="nav-item {{ request()->routeIs('dashboard') ? 'active' : '' }}" href="{{ route('dashboard') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'home'])</span>Ringkasan</a>
-    <a class="nav-item {{ request()->routeIs('verification.index') || request()->routeIs('verification.show') ? 'active' : '' }}" href="{{ route('verification.index') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'file-text'])</span>Antrean Pemeriksaan <span class="nav-count">{{ \App\Models\Report::query()->where('status', 'TERKIRIM')->whereDoesntHave('verification')->count() }}</span></a>
+    <a class="nav-item {{ request()->routeIs('verification.index') || request()->routeIs('verification.show') ? 'active' : '' }}" href="{{ route('verification.index') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'file-text'])</span>Antrean Pemeriksaan <span class="nav-count">{{ \App\Models\Report::query()->where('status', 'TERKIRIM')->whereDoesntHave('verifications', fn ($v) => $v->whereColumn('report_verifications.versi', 'reports.versi'))->count() }}</span></a>
     <a class="nav-item {{ request()->routeIs('verification.history') ? 'active' : '' }}" href="{{ route('verification.history') }}"><span class="nav-icon">@include('partials.icon', ['name' => 'clock'])</span>Riwayat Pemeriksaan</a>
+    @include('partials.sidebar-watermark')
 </nav>
 <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
 <main class="workspace">
@@ -39,6 +40,7 @@
     <footer class="app-footer"><span>© {{ now()->year }} SITERA · Kementerian Pertanian</span><span>Ruang Verifikator · hak akses pemeriksaan</span></footer>
 </main>
 <script src="{{ asset('sitera/sidebar.js') }}"></script>
+<script src="{{ asset('sitera/ux-enhance.js') }}" defer></script>
 @stack('scripts')
 <script src="{{ asset('sitera/filter-controls.js') }}"></script>
 </body>

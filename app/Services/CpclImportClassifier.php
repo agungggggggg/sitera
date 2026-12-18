@@ -8,6 +8,39 @@ class CpclImportClassifier
 {
     private const FIELDS = ['no', 'nama_di', 'kewenangan', 'keterangan', 'provinsi', 'kabupaten', 'kecamatan', 'desa', 'kel_tani', 'nama_ketua', 'realisasi', 'luas_ha', 'x', 'y'];
 
+    private const PROVINCE_ALIASES = [
+        'di yogyakarta' => 'Daerah Istimewa Yogyakarta',
+        'd.i. yogyakarta' => 'Daerah Istimewa Yogyakarta',
+        'd.i yogyakarta' => 'Daerah Istimewa Yogyakarta',
+        'diy' => 'Daerah Istimewa Yogyakarta',
+        'yogyakarta' => 'Daerah Istimewa Yogyakarta',
+        'd.k.i. jakarta' => 'DKI Jakarta',
+        'd.k.i jakarta' => 'DKI Jakarta',
+        'jakarta' => 'DKI Jakarta',
+        'daerah khusus ibukota jakarta' => 'DKI Jakarta',
+        'bangka belitung' => 'Kepulauan Bangka Belitung',
+        'nad' => 'Aceh',
+        'nanggroe aceh darussalam' => 'Aceh',
+    ];
+
+    private const MAX_LENGTHS = [
+        'no' => 30,
+        'nama_di' => 150,
+        'kewenangan' => 100,
+        'keterangan' => 255,
+        'provinsi' => 100,
+        'kabupaten' => 100,
+        'kecamatan' => 100,
+        'desa' => 100,
+        'kel_tani' => 150,
+        'nama_ketua' => 150,
+        'realisasi' => 100,
+    ];
+
+    public function __construct(
+        private readonly ?RegionCatalog $regionCatalog = null,
+    ) {}
+
     /**
      * Classify parsed CPCL rows for the import preview.
      *
@@ -16,16 +49,20 @@ class CpclImportClassifier
      */
     public function classify(array $rows): array
     {
+        $catalog = $this->regions();
+        $provinceLookup = [];
+        foreach ($catalog->provinceNames() as $provinceName) {
+            $provinceLookup[mb_strtolower($provinceName)] = $provinceName;
+        }
+        $regencyLookupCache = [];
+
         $classified = [];
         foreach ($rows as $row) {
-            $missing = array_values(array_filter(['nama_di', 'provinsi', 'kabupaten', 'kecamatan', 'desa', 'kel_tani'], fn ($key) => trim($row[$key] ?? '') === ''));
-            $invalid = null;
-            foreach (['luas_ha', 'x', 'y'] as $numeric) {
-                if (($row[$numeric] ?? '') !== '' && ! is_numeric($row[$numeric])) {
-                    $invalid = $numeric.' harus berupa angka.';
-                }
-            }
-            if ($invalid || $missing) {
+            $row = $this->normalizeRowRegions($row, $catalog, $provinceLookup, $regencyLookupCache);
+            $missing = array_values(array_filter(['nama_di', 'provinsi', 'kabupaten', 'kecamatan', 'desa', 'kel_tani'], fn ($key) => trim((string) ($row[$key] ?? '')) === ''));
+            $invalid = $this->validateRow($row);
+
+            if ($invalid !== null || $missing !== []) {
                 $row['_status'] = 'Tidak valid';
                 $row['_reason'] = $invalid ?? 'Kolom wajib kosong: '.implode(', ', $missing).'.';
             } else {
@@ -36,18 +73,28 @@ class CpclImportClassifier
         }
 
         $groups = [];
+        $provinces = [];
         foreach ($classified as $index => $row) {
             if ($row['_status'] !== 'Baru valid') {
                 continue;
             }
             $groups[$this->identity($row)][] = $index;
+            $provinces[$row['provinsi']] = true;
         }
 
-        foreach ($groups as $indices) {
+        $existingByIdentity = [];
+        if ($provinces !== []) {
+            CpclRecord::query()
+                ->whereIn('provinsi', array_keys($provinces))
+                ->get()
+                ->each(function (CpclRecord $record) use (&$existingByIdentity): void {
+                    $existingByIdentity[$this->identity($record->toArray())] = $record;
+                });
+        }
+
+        foreach ($groups as $identityKey => $indices) {
             $candidate = $classified[$indices[0]];
-            $existing = CpclRecord::query()->where('provinsi', $candidate['provinsi'])
-                ->where('kabupaten', $candidate['kabupaten'])->where('kecamatan', $candidate['kecamatan'])
-                ->where('desa', $candidate['desa'])->where('kel_tani', $candidate['kel_tani'])->first();
+            $existing = $existingByIdentity[$identityKey] ?? null;
 
             if ($existing) {
                 $same = $this->sameContent($existing->only(self::FIELDS), $this->toModelData($candidate));
@@ -100,7 +147,11 @@ class CpclImportClassifier
             $data[$field] = $value === '' ? null : $value;
         }
         foreach (['luas_ha', 'x', 'y'] as $number) {
-            $data[$number] = $data[$number] === null ? null : (float) str_replace(',', '.', $data[$number]);
+            if ($data[$number] === null) {
+                continue;
+            }
+            $normalized = $this->normalizeNumber($data[$number]);
+            $data[$number] = (float) $normalized;
         }
 
         return $data;
@@ -114,6 +165,103 @@ class CpclImportClassifier
     public function matchesRecord(CpclRecord $record, array $row): bool
     {
         return $this->sameContent($record->only(self::FIELDS), $this->toModelData($row));
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     */
+    private function validateRow(array $row): ?string
+    {
+        foreach (self::MAX_LENGTHS as $field => $max) {
+            $value = trim((string) ($row[$field] ?? ''));
+            if ($value !== '' && mb_strlen($value) > $max) {
+                return $field.' melebihi batas '.$max.' karakter.';
+            }
+        }
+
+        foreach (['luas_ha', 'x', 'y'] as $numeric) {
+            $raw = trim((string) ($row[$numeric] ?? ''));
+            if ($raw === '') {
+                continue;
+            }
+            $normalized = $this->normalizeNumber($raw);
+            if (! is_numeric($normalized)) {
+                return $numeric.' harus berupa angka.';
+            }
+            $val = (float) $normalized;
+            if ($numeric === 'luas_ha' && ($val < 0 || $val > 9999999999.99)) {
+                return 'luas_ha harus bernilai antara 0 dan 9999999999.99.';
+            }
+            if ($numeric === 'x' && ($val < -180 || $val > 180)) {
+                return 'x harus bernilai antara -180 dan 180.';
+            }
+            if ($numeric === 'y' && ($val < -90 || $val > 90)) {
+                return 'y harus bernilai antara -90 dan 90.';
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  array<string, string>  $provinceLookup
+     * @param  array<string, array<string, string>>  $regencyLookupCache
+     * @return array<string, mixed>
+     */
+    private function normalizeRowRegions(array $row, RegionCatalog $catalog, array $provinceLookup, array &$regencyLookupCache): array
+    {
+        $provRaw = preg_replace('/\s+/', ' ', trim((string) ($row['provinsi'] ?? ''))) ?? '';
+        $provLower = mb_strtolower($provRaw);
+        if ($provRaw !== '' && isset(self::PROVINCE_ALIASES[$provLower])) {
+            $provRaw = self::PROVINCE_ALIASES[$provLower];
+            $provLower = mb_strtolower($provRaw);
+        }
+        if ($provRaw !== '' && isset($provinceLookup[$provLower])) {
+            $row['provinsi'] = $provinceLookup[$provLower];
+        } else {
+            $row['provinsi'] = $provRaw;
+        }
+
+        $kabRaw = preg_replace('/\s+/', ' ', trim((string) ($row['kabupaten'] ?? ''))) ?? '';
+        if ($kabRaw !== '' && isset($provinceLookup[mb_strtolower($row['provinsi'])])) {
+            $officialProvince = $row['provinsi'];
+            if (! isset($regencyLookupCache[$officialProvince])) {
+                $map = [];
+                foreach ($catalog->regenciesFor($officialProvince) as $item) {
+                    $map[mb_strtolower($item['value'])] = $item['value'];
+                    $map[mb_strtolower($item['label'])] = $item['value'];
+                }
+                $regencyLookupCache[$officialProvince] = $map;
+            }
+            $lookup = $regencyLookupCache[$officialProvince];
+            $expanded = preg_replace('/^kab\.\s*/iu', 'Kabupaten ', $kabRaw) ?? $kabRaw;
+            $row['kabupaten'] = $lookup[mb_strtolower($kabRaw)]
+                ?? $lookup[mb_strtolower($expanded)]
+                ?? $kabRaw;
+        } else {
+            $row['kabupaten'] = $kabRaw;
+        }
+
+        return $row;
+    }
+
+    private function normalizeNumber(string $raw): string
+    {
+        $cleaned = str_replace(' ', '', trim($raw));
+        if (preg_match('/^-?\d{1,3}(\.\d{3})+,\d+$/', $cleaned) === 1) {
+            return str_replace(['.', ','], ['', '.'], $cleaned);
+        }
+        if (preg_match('/^-?\d+,\d+$/', $cleaned) === 1) {
+            return str_replace(',', '.', $cleaned);
+        }
+
+        return $cleaned;
+    }
+
+    private function regions(): RegionCatalog
+    {
+        return $this->regionCatalog ?? app(RegionCatalog::class);
     }
 
     /**
@@ -146,6 +294,6 @@ class CpclImportClassifier
      */
     private function identity(array $row): string
     {
-        return implode('|', array_map(static fn ($key) => mb_strtolower(trim((string) $row[$key])), ['provinsi', 'kabupaten', 'kecamatan', 'desa', 'kel_tani']));
+        return implode('|', array_map(static fn ($key) => mb_strtolower(trim((string) ($row[$key] ?? ''))), ['provinsi', 'kabupaten', 'kecamatan', 'desa', 'kel_tani']));
     }
 }
