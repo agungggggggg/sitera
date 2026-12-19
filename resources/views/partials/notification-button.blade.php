@@ -41,7 +41,6 @@
                 @endphp
                 <article class="notif-row {{ $isUnread ? 'is-unread' : '' }}" data-notif-row>
                     <div class="notif-col-num">
-                        <span>{{ $loop->iteration }}</span>
                         @if ($isUnread)
                             <i class="notif-dot" aria-label="Belum dibaca"></i>
                         @endif

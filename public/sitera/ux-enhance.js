@@ -4,9 +4,22 @@
   const reduceMotion = typeof window.matchMedia === 'function'
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* 1. Sticky header depth on scroll */
+  /* 1. Sticky header depth & floating Back-to-Top button */
+  const backTopBtn = document.createElement('button');
+  backTopBtn.type = 'button';
+  backTopBtn.className = 'sitera-back-top';
+  backTopBtn.setAttribute('aria-label', 'Kembali ke atas');
+  backTopBtn.setAttribute('title', 'Kembali ke atas');
+  backTopBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  document.body.appendChild(backTopBtn);
+  backTopBtn.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
+
   const syncScrollHeader = () => {
-    document.body.classList.toggle('is-scrolled', (window.scrollY || window.pageYOffset || 0) > 8);
+    const y = window.scrollY || window.pageYOffset || 0;
+    document.body.classList.toggle('is-scrolled', y > 8);
+    backTopBtn.classList.toggle('is-visible', y > 360);
   };
   syncScrollHeader();
   window.addEventListener('scroll', syncScrollHeader, { passive: true });

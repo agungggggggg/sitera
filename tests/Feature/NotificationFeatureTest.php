@@ -110,6 +110,8 @@ class NotificationFeatureTest extends TestCase
             ->assertOk()
             ->assertSee('sitera-notif-modal', false)
             ->assertSee('NOTIFIKASI PESAN MASUK')
+            ->assertSee('notif-dot', false)
+            ->assertDontSee('<span>1</span>', false)
             ->assertSee('LP-TEST diperiksa: TIDAK_SESUAI.')
             ->assertSee('Buka')
             ->assertSee('Tandai dibaca');
