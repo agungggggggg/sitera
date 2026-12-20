@@ -243,6 +243,24 @@ class FirstLoginPasswordChangeTest extends TestCase
         $this->assertFalse($reporter->fresh()->is_active);
     }
 
+    public function test_first_login_page_exposes_cancel_logout_action(): void
+    {
+        $reporter = $this->userWithRole('pelapor_daerah', [
+            'email' => 'cancel-first@example.test',
+            'password' => Hash::make('Initial-default-42!'),
+            'must_change_password' => true,
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($reporter)->get('/password/first-login')
+            ->assertOk()
+            ->assertSee(route('logout'), false)
+            ->assertSee('Batalkan &amp; kembali ke login', false);
+
+        $this->actingAs($reporter)->post('/logout')->assertRedirect('/login');
+        $this->assertGuest();
+    }
+
     private function userWithRole(string $code, array $attributes = []): User
     {
         $role = Role::firstOrCreate(['code' => $code], ['name' => str_replace('_', ' ', $code)]);

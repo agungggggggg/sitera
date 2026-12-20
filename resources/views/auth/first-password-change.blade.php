@@ -47,11 +47,70 @@
             padding: 24px 16px;
         }
         .auth-modal-card {
+            position: relative;
             width: min(100%, 440px);
             padding: 30px 32px 28px;
             border-radius: 16px;
             background: #ffffff;
             box-shadow: 0 24px 60px rgba(15, 35, 58, 0.28);
+        }
+        .auth-modal-exit-form {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            margin: 0;
+        }
+        .auth-modal-close {
+            display: grid;
+            place-items: center;
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border: 1px solid #e2e8f0;
+            border-radius: 999px;
+            background: #f8fafc;
+            color: #475569;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+        }
+        .auth-modal-close:hover {
+            background: #e2e8f0;
+            border-color: #cbd5e1;
+            color: #0f172a;
+            transform: translateY(-1px);
+        }
+        .auth-modal-close:focus-visible {
+            outline: 2px solid #3d75aa;
+            outline-offset: 2px;
+        }
+        .auth-modal-close svg {
+            width: 16px;
+            height: 16px;
+            display: block;
+        }
+        .auth-modal-cancel-form {
+            margin: 12px 0 0;
+        }
+        .auth-modal-cancel-link {
+            display: block;
+            width: 100%;
+            padding: 6px 8px;
+            border: 0;
+            background: transparent;
+            color: #475569;
+            font-size: 12.5px;
+            font-family: inherit;
+            cursor: pointer;
+            transition: color 0.15s ease;
+        }
+        .auth-modal-cancel-link:hover {
+            color: #0f172a;
+            text-decoration: underline;
+        }
+        .auth-modal-cancel-link:focus-visible {
+            outline: 2px solid #3d75aa;
+            outline-offset: 2px;
+            border-radius: 4px;
         }
         .auth-modal-kicker {
             margin: 0 0 8px;
@@ -221,6 +280,12 @@
 
 <main class="auth-modal-stage">
     <section class="auth-modal-card" role="dialog" aria-modal="true" aria-labelledby="activation-title">
+        <form class="auth-modal-exit-form" method="post" action="{{ route('logout') }}">
+            @csrf
+            <button class="auth-modal-close" type="submit" aria-label="Batalkan dan kembali ke login" title="Batalkan &amp; kembali ke login">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+        </form>
         <p class="auth-modal-kicker">PENGATURAN AKUN</p>
         <h1 id="activation-title">Ubah Password</h1>
         <p class="auth-modal-intro">Login pertama berhasil. Silakan ganti password bawaan agar akun dapat digunakan.</p>
@@ -284,6 +349,11 @@
             </div>
 
             <button class="auth-modal-submit" type="submit">Masuk</button>
+        </form>
+
+        <form class="auth-modal-cancel-form" method="post" action="{{ route('logout') }}">
+            @csrf
+            <button class="auth-modal-cancel-link" type="submit">Batalkan &amp; kembali ke login</button>
         </form>
     </section>
 </main>

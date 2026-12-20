@@ -34,30 +34,38 @@ class LoginController extends Controller
             return back()->withErrors([$errorField => 'Masukkan username atau email.']);
         }
 
-        $throttleKey = Str::transliterate(Str::lower($identifier).'|'.$request->ip());
-        if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            $minutes = max(1, (int) ceil(RateLimiter::availableIn($throttleKey) / 60));
-
-            return back()->withErrors([$errorField => 'Terlalu banyak percobaan login. Akun terkunci sementara selama '.$minutes.' menit. Coba lagi nanti.'])
-                ->onlyInput($errorField);
-        }
-
         $normalizedIdentifier = mb_strtolower($identifier);
         $user = User::query()
             ->where('username', $normalizedIdentifier)
             ->orWhereRaw('LOWER(email) = ?', [$normalizedIdentifier])
             ->first();
 
+        $throttleKeys = [Str::transliterate($normalizedIdentifier.'|'.$request->ip())];
+        if ($user !== null) {
+            $throttleKeys[] = 'user-login:'.$user->id;
+        }
+
+        if (collect($throttleKeys)->contains(fn (string $key): bool => RateLimiter::tooManyAttempts($key, 5))) {
+            $seconds = max(array_map(fn (string $key): int => RateLimiter::availableIn($key), $throttleKeys));
+            $minutes = max(1, (int) ceil($seconds / 60));
+
+            return back()->withErrors([$errorField => 'Terlalu banyak percobaan login. Akun terkunci sementara selama '.$minutes.' menit. Coba lagi nanti.'])
+                ->onlyInput($errorField);
+        }
+
         $mayAuthenticate = $user
             && Hash::check($validated['password'], $user->password)
             && ($user->is_active || $user->must_change_password);
 
         if (! $mayAuthenticate) {
-            RateLimiter::hit($throttleKey, 900);
+            foreach ($throttleKeys as $key) {
+                RateLimiter::hit($key, 900);
+            }
             app(AuditLogger::class)->log(null, 'auth.login', 'failure');
 
-            if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-                $minutes = max(1, (int) ceil(RateLimiter::availableIn($throttleKey) / 60));
+            if (collect($throttleKeys)->contains(fn (string $key): bool => RateLimiter::tooManyAttempts($key, 5))) {
+                $seconds = max(array_map(fn (string $key): int => RateLimiter::availableIn($key), $throttleKeys));
+                $minutes = max(1, (int) ceil($seconds / 60));
 
                 return back()->withErrors([$errorField => 'Terlalu banyak percobaan login gagal (5 kali). Akun terkunci sementara selama '.$minutes.' menit. Coba lagi nanti.'])
                     ->onlyInput($errorField);
@@ -67,7 +75,9 @@ class LoginController extends Controller
                 ->onlyInput($errorField);
         }
 
-        RateLimiter::clear($throttleKey);
+        foreach ($throttleKeys as $key) {
+            RateLimiter::clear($key);
+        }
         $previousUser = $request->user();
         $switchedAccount = $previousUser !== null && $previousUser->id !== $user->id;
         if ($previousUser !== null) {

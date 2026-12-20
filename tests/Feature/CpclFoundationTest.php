@@ -18,7 +18,7 @@ class CpclFoundationTest extends TestCase
         $admin = $this->userWithRole('super_admin');
 
         $this->actingAs($admin)->post('/admin/cpcl', $this->cpclData())
-            ->assertRedirect('/admin-only')
+            ->assertRedirect(route('admin.index', ['view' => 'cpcl']))
             ->assertSessionHas('status');
 
         $this->assertDatabaseHas('cpcl_records', [
@@ -47,7 +47,7 @@ class CpclFoundationTest extends TestCase
             'desa' => 'Mulyasari',
             'kel_tani' => 'P3A Makmur Bersama',
         ])
-            ->assertRedirect('/admin-only')
+            ->assertRedirect(route('admin.index', ['view' => 'cpcl']))
             ->assertSessionHas('status', 'Data CPCL berhasil ditambahkan.');
 
         $this->assertDatabaseHas('cpcl_records', [
@@ -59,7 +59,7 @@ class CpclFoundationTest extends TestCase
     public function test_duplicate_cpcl_identity_is_rejected(): void
     {
         $admin = $this->userWithRole('super_admin');
-        $this->actingAs($admin)->post('/admin/cpcl', $this->cpclData())->assertRedirect('/admin-only');
+        $this->actingAs($admin)->post('/admin/cpcl', $this->cpclData())->assertRedirect(route('admin.index', ['view' => 'cpcl']));
 
         $this->actingAs($admin)->post('/admin/cpcl', $this->cpclData())
             ->assertSessionHasErrors('kel_tani');

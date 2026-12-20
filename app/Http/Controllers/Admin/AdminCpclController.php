@@ -65,6 +65,6 @@ class AdminCpclController extends Controller
         $record = CpclRecord::create($data);
         app(AuditLogger::class)->log($request->user(), 'cpcl.created', 'success', 'cpcl', $record->id);
 
-        return redirect('/admin-only')->with('status', 'Data CPCL berhasil ditambahkan.');
+        return redirect()->route('admin.index', ['view' => 'cpcl'])->with('status', 'Data CPCL berhasil ditambahkan.');
     }
 }

@@ -30,7 +30,7 @@ class ReportPackageController extends Controller
         if ($existing) {
             return $existing->status === 'DRAF'
                 ? redirect()->route('reports.package.edit', $existing)
-                : redirect()->route('reports.show', $existing)->with('status', 'Paket laporan untuk CPCL ini sudah dikirim.');
+                : redirect()->route('reports.show', $existing)->with('status', 'Laporan untuk CPCL ini sudah dikirim.');
         }
 
         return view('reports.package-form', ['cpcl' => $cpcl, 'report' => null, 'isRevision' => false]);
@@ -40,10 +40,12 @@ class ReportPackageController extends Controller
     {
         $this->assertCpclRegion($request, $cpcl);
         $action = $this->requestedAction($request);
+        $meta = $request->validate(['deskripsi' => ['nullable', 'string', 'max:2000']]);
+        $deskripsi = trim((string) ($meta['deskripsi'] ?? ''));
         $files = $this->validatedFiles($request, $action === 'submit');
         $date = Carbon::now('Asia/Jakarta');
 
-        $outcome = DB::transaction(function () use ($request, $cpcl, $ticketGenerator, $date): array {
+        $outcome = DB::transaction(function () use ($request, $cpcl, $ticketGenerator, $date, $deskripsi): array {
             $lockedCpcl = CpclRecord::query()->lockForUpdate()->findOrFail($cpcl->id);
             $existing = Report::query()->where('cpcl_id', $lockedCpcl->id)->first();
             if ($existing) {
@@ -65,7 +67,7 @@ class ReportPackageController extends Controller
                     'desa' => $lockedCpcl->desa,
                     'nama_saluran' => $lockedCpcl->nama_di,
                     'jenis_kerusakan' => 'Paket CPCL',
-                    'deskripsi' => 'Paket dokumen pelaporan CPCL '.$lockedCpcl->kel_tani,
+                    'deskripsi' => $deskripsi !== '' ? $deskripsi : 'Laporan dokumen CPCL '.$lockedCpcl->kel_tani,
                     'sumber_isian' => 'MANUAL',
                 ])
             );
@@ -90,7 +92,7 @@ class ReportPackageController extends Controller
             return redirect('/laporan')->with('status', 'Laporan '.$report->nomor_tiket.' berhasil dikirim.');
         }
 
-        return redirect('/laporan')->with('status', 'Draf paket '.$report->nomor_tiket.' berhasil disimpan.');
+        return redirect('/laporan')->with('status', 'Draf laporan '.$report->nomor_tiket.' berhasil disimpan.');
     }
 
     public function edit(Request $request, Report $report): View
@@ -108,7 +110,12 @@ class ReportPackageController extends Controller
     {
         $this->assertEditable($request, $report);
         $action = $this->requestedAction($request);
+        $meta = $request->validate(['deskripsi' => ['nullable', 'string', 'max:2000']]);
+        $deskripsi = trim((string) ($meta['deskripsi'] ?? ''));
         $files = $this->validatedFiles($request, $action === 'submit', $report);
+        if ($deskripsi !== '') {
+            $report->forceFill(['deskripsi' => $deskripsi])->save();
+        }
         $this->storeAttachments($report, $files);
 
         if ($action === 'submit') {
@@ -117,7 +124,7 @@ class ReportPackageController extends Controller
             return redirect('/laporan')->with('status', 'Laporan '.$report->nomor_tiket.' berhasil dikirim.');
         }
 
-        return redirect()->route('reports.package.edit', $report)->with('status', 'Draf paket '.$report->nomor_tiket.' berhasil diperbarui.');
+        return redirect()->route('reports.package.edit', $report)->with('status', 'Draf laporan '.$report->nomor_tiket.' berhasil diperbarui.');
     }
 
     public function revise(Request $request, Report $report): View
@@ -135,6 +142,8 @@ class ReportPackageController extends Controller
     {
         $this->assertRevisable($request, $report);
 
+        $meta = $request->validate(['deskripsi' => ['nullable', 'string', 'max:2000']]);
+        $deskripsi = trim((string) ($meta['deskripsi'] ?? ''));
         $files = $request->validate([
             'bast' => ['nullable', 'file', 'max:10240', 'mimes:pdf', PackageDocumentValidator::pdfRule()],
             'lpj' => ['nullable', 'file', 'max:10240', 'mimes:pdf', PackageDocumentValidator::pdfRule()],
@@ -154,7 +163,7 @@ class ReportPackageController extends Controller
             ]);
         }
 
-        $nextVersion = DB::transaction(function () use ($request, $report, $files): int {
+        $nextVersion = DB::transaction(function () use ($request, $report, $files, $deskripsi): int {
             $locked = Report::query()->lockForUpdate()->findOrFail($report->id);
             $currentVerification = $locked->verifications()->where('versi', $locked->versi)->first();
 
@@ -207,11 +216,15 @@ class ReportPackageController extends Controller
                 }
             }
 
-            $locked->forceFill([
+            $updates = [
                 'versi' => $nextVersion,
                 'status' => 'TERKIRIM',
                 'dikirim_pada' => now(),
-            ])->save();
+            ];
+            if ($deskripsi !== '') {
+                $updates['deskripsi'] = $deskripsi;
+            }
+            $locked->forceFill($updates)->save();
 
             return $nextVersion;
         });

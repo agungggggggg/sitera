@@ -18,6 +18,8 @@ use RuntimeException;
 
 class AdminCpclImportController extends Controller
 {
+    private const PREVIEW_ROW_LIMIT = 100;
+
     public function preview(Request $request, CpclSpreadsheetReader $reader, CpclImportClassifier $classifier): View|RedirectResponse
     {
         $validated = $request->validate([
@@ -49,7 +51,22 @@ class AdminCpclImportController extends Controller
 
         app(AuditLogger::class)->log($request->user(), 'cpcl.import_previewed', 'success', 'import_batch', $batch->id, ['count' => count($rows)]);
 
-        return view('admin.cpcl-import-preview', compact('batch'));
+        $priorityRows = array_values(array_filter(
+            $classified,
+            static fn (array $row): bool => ($row['_status'] ?? '') !== 'Baru valid'
+        ));
+        $validRows = array_values(array_filter(
+            $classified,
+            static fn (array $row): bool => ($row['_status'] ?? '') === 'Baru valid'
+        ));
+        $previewRows = array_slice(array_merge($priorityRows, $validRows), 0, self::PREVIEW_ROW_LIMIT);
+
+        return view('admin.cpcl-import-preview', [
+            'batch' => $batch,
+            'previewRows' => $previewRows,
+            'totalRowCount' => count($classified),
+            'previewLimit' => self::PREVIEW_ROW_LIMIT,
+        ]);
     }
 
     public function confirm(Request $request, CpclImportBatch $batch, CpclImportClassifier $classifier): RedirectResponse

@@ -41,6 +41,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::post('/password/first-login', [FirstPasswordChangeController::class, 'update'])->name('password.first-login.update');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/notifikasi/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
     Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 

@@ -126,6 +126,15 @@
                         <small>Kolom wajib atau format salah</small>
                     </article>
                 </div>
+                @php($previewRows = $previewRows ?? $batch->rows)
+                @php($totalRowCount = $totalRowCount ?? count($batch->rows))
+                @php($previewLimit = $previewLimit ?? 100)
+                @if ($totalRowCount > count($previewRows))
+                    <div class="notice" role="status" style="margin:12px 0 0">
+                        <span class="notice-icon">i</span>
+                        <span>Menampilkan {{ count($previewRows) }} dari {{ number_format($totalRowCount, 0, ',', '.') }} baris (baris Tidak valid, Konflik, dan Duplikat diprioritaskan di atas). Seluruh baris Baru valid pada ringkasan tetap akan disimpan saat konfirmasi.</span>
+                    </div>
+                @endif
                 <div class="cpcl-preview-table-wrap">
                     <div class="table-wrap" tabindex="0" role="region"
                         aria-label="Tabel rincian validasi impor CPCL; geser horizontal untuk melihat kolom lainnya">
@@ -140,7 +149,7 @@
                                 </tr>
                             </thead>
                             <tbody>
-                                @foreach ($batch->rows as $row)
+                                @foreach ($previewRows as $row)
                                 @php($badgeClass = Str::slug($row['_status'] ?? 'tidak-valid'))
                                 <tr>
                                     <td>{{ $row['_row'] }}</td>

@@ -299,6 +299,29 @@ class CpclImportTest extends TestCase
         $this->assertDatabaseHas('cpcl_records', ['nama_di' => 'DI Conflict Original', 'kel_tani' => 'P3A Conflict']);
     }
 
+    public function test_preview_caps_rendered_rows_at_100_while_confirm_imports_all_rows(): void
+    {
+        $admin = $this->userWithRole('super_admin');
+        $lines = ["No.,Nama DI,Kewenangan,Keterangan,Provinsi,Kab_Kota,Kecamatan,Desa/Kelurahan,Kel_Tani,Nama Ketua,Realisasi,Luas_ha,X,Y"];
+        for ($i = 1; $i <= 150; $i++) {
+            $lines[] = "{$i},DI Cap {$i},Kabupaten/Kota,Ref,Jawa Barat,Subang,Pamanukan,Desa {$i},P3A Cap {$i},Ketua {$i},1,10.0,107.1,-6.1";
+        }
+        $file = UploadedFile::fake()->createWithContent('cpcl-150.csv', implode("\n", $lines)."\n");
+
+        $preview = $this->actingAs($admin)->post('/admin/cpcl/import/preview', ['file' => $file]);
+        $preview->assertOk()
+            ->assertSee('Menampilkan 100 dari 150 baris')
+            ->assertSee('P3A Cap 1')
+            ->assertDontSee('P3A Cap 150');
+
+        $batch = CpclImportBatch::query()->latest()->firstOrFail();
+        $this->assertSame(150, $batch->summary['Baru valid']);
+
+        $this->post('/admin/cpcl/import/'.$batch->id.'/confirm')
+            ->assertRedirect(route('admin.index', ['view' => 'imports']));
+        $this->assertDatabaseCount('cpcl_records', 150);
+    }
+
     private function userWithRole(string $code): User
     {
         $role = Role::firstOrCreate(['code' => $code], ['name' => $code]);

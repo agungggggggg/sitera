@@ -2,13 +2,13 @@
 
 @php($isRevision = $isRevision ?? false)
 @php($revisionVerification = $isRevision ? $report?->currentVerification() : null)
-@section('title', ($isRevision ? 'Revisi Paket' : ($report ? 'Edit Draf' : 'Dokumen Pelaporan')) . ' — SITERA')
+@section('title', ($isRevision ? 'Revisi Laporan' : ($report ? 'Edit Draf' : 'Dokumen Pelaporan')) . ' — SITERA')
 @section('suppress_layout_errors', '1')
 
 @section('content')
 <div class="page-heading">
     <div>
-        <div class="breadcrumb"><a href="{{ $isRevision ? route('reports.show', $report) : route('reports.create') }}">{{ $isRevision ? 'Detail Laporan' : 'Pilih CPCL' }}</a><span>/</span><strong>{{ $isRevision ? 'Revisi paket (Versi ' . ($report->versi + 1) . ')' : 'Dokumen laporan' }}</strong></div>
+        <div class="breadcrumb"><a href="{{ $isRevision ? route('reports.show', $report) : route('reports.create') }}">{{ $isRevision ? 'Detail Laporan' : 'Pilih CPCL' }}</a><span>/</span><strong>{{ $isRevision ? 'Revisi laporan (Versi ' . ($report->versi + 1) . ')' : 'Dokumen laporan' }}</strong></div>
         <h1>{{ $isRevision ? 'Perbaiki & Kirim Revisi (Versi ' . ($report->versi + 1) . ')' : ($report ? 'Lanjutkan draf' : 'Dokumen pelaporan') }}</h1>
         <p>{{ $isRevision ? 'Unggah ulang dokumen yang perlu diperbaiki. Dokumen yang tidak diubah akan tetap menggunakan berkas versi sebelumnya.' : 'Pastikan dokumen sesuai dengan CPCL yang dipilih. Draf dapat disimpan dan dilanjutkan nanti.' }}</p>
     </div>
@@ -108,6 +108,11 @@
                     </div>
                 @endforeach
 
+                <div class="upload-card reporter-note-card">
+                    <label class="reporter-note-label" for="deskripsi">Catatan pelapor <small>(opsional)</small></label>
+                    <textarea id="deskripsi" name="deskripsi" rows="3" maxlength="2000" placeholder="Tambahkan catatan singkat atau keterangan berkas (opsional)...">{{ old('deskripsi', ($report && ! str_starts_with((string) $report->deskripsi, 'Paket dokumen pelaporan CPCL ') && ! str_starts_with((string) $report->deskripsi, 'Laporan dokumen CPCL ')) ? $report->deskripsi : '') }}</textarea>
+                </div>
+
                 <div class="form-error" id="form-error" role="alert" hidden></div>
                 <div class="form-actions">
                     <a class="btn btn-outline" href="{{ $isRevision ? route('reports.show', $report) : ($report ? route('reports.index') : route('reports.create')) }}">Kembali</a>
@@ -158,6 +163,11 @@
 .form-progress .step>span{display:grid;place-items:center;width:29px;height:29px;flex:none;border:1px solid #cfe4eb;border-radius:50%;background:#fff;color:#526773;font-size:11px;font-weight:800}
 .form-progress .step.active>span{background:var(--blue);border-color:var(--blue);color:#fff}
 .form-progress .step.done>span{background:#e9f5ed;border-color:#b8dfc7;color:#15803d}
+.reporter-note-card{margin-top:2px}
+.reporter-note-label{display:block;margin-bottom:7px;color:#203f4c;font-size:11px;font-weight:750}
+.reporter-note-label small{color:#7d9199;font-weight:500}
+.reporter-note-card textarea{width:100%;min-height:78px;padding:10px 12px;border:1px solid #d5e4ea;border-radius:8px;background:#fff;color:#17323d;font:inherit;font-size:11px;line-height:1.5;resize:vertical;transition:border-color .15s,box-shadow .15s}
+.reporter-note-card textarea:focus{outline:none;border-color:#086288;box-shadow:0 0 0 3px rgba(8,98,136,.12)}
 .form-progress strong{display:block;color:#17323d;font-size:11px;font-weight:700}
 .form-progress small{display:block;margin-top:2px;color:#526773;font-size:9.5px}
 .step-line{height:1px;background:#dbe4e2;flex:1}

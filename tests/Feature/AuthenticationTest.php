@@ -136,4 +136,34 @@ class AuthenticationTest extends TestCase
         $this->actingAs($user)->get('/logout')->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($user);
     }
+
+    public function test_five_failed_logins_via_username_also_lock_out_login_via_email(): void
+    {
+        $role = Role::create(['code' => 'pelapor_daerah', 'name' => 'Pelapor Daerah']);
+        $user = User::factory()->create([
+            'role_id' => $role->id,
+            'username' => 'locktarget',
+            'email' => 'locktarget@example.test',
+            'password' => Hash::make('ValidPassword99!'),
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->from('/login')->post('/login', [
+                'login' => 'locktarget',
+                'password' => 'wrong-password',
+            ]);
+        }
+
+        // Now even the correct password via email must be blocked by the user-level lockout
+        $response = $this->from('/login')->post('/login', [
+            'login' => $user->email,
+            'password' => 'ValidPassword99!',
+        ]);
+
+        $response->assertSessionHasErrors('login');
+        $this->assertStringContainsString('terkunci sementara', (string) session('errors')->first('login'));
+        $this->assertGuest();
+    }
 }

@@ -211,6 +211,29 @@ class ReportPackageFlowTest extends TestCase
         Storage::disk('local')->assertExists($newAttachments->first()->path);
     }
 
+    public function test_reporter_optional_note_is_saved_and_escaped_on_detail_view(): void
+    {
+        Storage::fake('local');
+        $reporter = $this->reporter();
+        $cpcl = $this->cpcl('Jawa Barat', 'Subang');
+
+        $this->actingAs($reporter)->post(route('reports.package.store', $cpcl), [
+            '_action' => 'submit',
+            'deskripsi' => 'Dokumen bertanda tangan <script>alert("xss")</script>',
+            'bast' => UploadedFile::fake()->createWithContent('bast.pdf', "%PDF-1.4\nBAST"),
+            'lpj' => UploadedFile::fake()->createWithContent('lpj.pdf', "%PDF-1.4\nLPJ"),
+            'dokumentasi' => UploadedFile::fake()->createWithContent('dok.pptx', $this->minimalPptxBytes()),
+        ])->assertRedirect('/laporan');
+
+        $report = Report::query()->where('user_id', $reporter->id)->firstOrFail();
+        $this->assertSame('Dokumen bertanda tangan <script>alert("xss")</script>', $report->deskripsi);
+
+        $this->actingAs($reporter)->get(route('reports.show', $report))
+            ->assertOk()
+            ->assertSee('Dokumen bertanda tangan <script>alert("xss")</script>')
+            ->assertDontSee('<script>alert("xss")</script>', false);
+    }
+
     private function reporter(): User
     {
         $role = Role::firstOrCreate(['code' => 'pelapor_daerah'], ['name' => 'Pelapor Daerah']);

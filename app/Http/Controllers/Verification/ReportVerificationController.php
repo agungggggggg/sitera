@@ -44,10 +44,12 @@ class ReportVerificationController extends Controller
             ]);
         });
 
+        $hasilLabel = $validated['hasil'] === 'SESUAI' ? 'Sesuai' : 'Tidak sesuai';
+        $noteSuffix = filled($validated['catatan'] ?? null) ? ' '.trim((string) $validated['catatan']) : '';
         $report->user->notify(new SiteraEventNotification(
             'hasil_verifikasi',
             'Hasil pemeriksaan tersedia',
-            $report->nomor_tiket.' diperiksa: '.$validated['hasil'].'. '.($validated['catatan'] ?? ''),
+            $report->nomor_tiket.' diperiksa: '.$hasilLabel.'.'.$noteSuffix,
             $report->id,
             $report->nomor_tiket,
             $validated['hasil'],

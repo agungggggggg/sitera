@@ -49,6 +49,8 @@ class NotificationFeatureTest extends TestCase
         $this->assertNotNull($notification);
         $this->assertSame('hasil_verifikasi', $notification->data['type']);
         $this->assertSame('TIDAK_SESUAI', $notification->data['hasil']);
+        $this->assertStringContainsString('Tidak sesuai', $notification->data['message']);
+        $this->assertStringNotContainsString('TIDAK_SESUAI', $notification->data['message']);
     }
 
     public function test_correction_submission_notifies_verifiers(): void
@@ -124,6 +126,35 @@ class NotificationFeatureTest extends TestCase
             ]);
 
         $this->assertNotNull($owner->notifications()->findOrFail($notification->id)->read_at);
+    }
+
+    public function test_notification_poll_endpoint_returns_unread_count_and_scoped_items(): void
+    {
+        $this->get('/notifikasi/poll')->assertRedirect('/login');
+
+        $verifier = $this->userWithRole('verifikator_pusat');
+        $other = $this->userWithRole('pelapor_daerah');
+        $report = $this->reportFor($other, 'TERKIRIM');
+        $verifier->notify(new SiteraEventNotification('koreksi_dikirim', 'Revisi masuk', 'Tiket revisi <script>alert(1)</script>', $report->id, $report->nomor_tiket));
+        $other->notify(new SiteraEventNotification('uji', 'Privat lain', 'Jangan muncul.', $report->id, $report->nomor_tiket));
+        $mine = $verifier->notifications()->firstOrFail();
+
+        $summaryResponse = $this->actingAs($verifier)->getJson('/notifikasi/poll');
+        $summaryResponse->assertOk()
+            ->assertJson([
+                'unread_count' => 1,
+                'latest_id' => $mine->id,
+            ]);
+        $this->assertStringContainsString('no-store', (string) $summaryResponse->headers->get('Cache-Control'));
+        $summaryResponse->assertJsonMissingPath('items');
+
+        $detailResponse = $this->actingAs($verifier)->getJson('/notifikasi/poll?include_items=1');
+        $detailResponse->assertOk()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('items.0.id', $mine->id)
+            ->assertJsonPath('items.0.open_url', route('verification.show', $report->id))
+            ->assertJsonPath('items.0.is_unread', true)
+            ->assertDontSee('Privat lain');
     }
 
     private function reportFor(User $owner, string $status): Report
