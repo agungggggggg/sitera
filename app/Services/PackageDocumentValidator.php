@@ -38,7 +38,7 @@ class PackageDocumentValidator
             }
 
             if (($value->getSize() ?? 0) > self::MAX_PPTX_BYTES) {
-                $fail('Ukuran berkas dokumentasi maksimal 25.000.000 byte.');
+                $fail('Ukuran berkas dokumentasi maksimal 25 MB.');
 
                 return;
             }

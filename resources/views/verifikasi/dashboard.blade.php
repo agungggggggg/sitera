@@ -64,19 +64,20 @@
             </select>
         </form>
     </div>
-    <div class="cpcl-donut-layout">
+    <div class="cpcl-donut-layout" data-interactive-donut data-total="{{ $cpclTotal }}" data-default-label="Total CPCL" data-default-scope="{{ $scopeLabel }}">
         <div class="cpcl-donut-wrap">
-            <div class="cpcl-donut" role="img" aria-label="Rekap {{ $cpclTotal }} CPCL">
+            <div class="cpcl-donut-tooltip" hidden></div>
+            <div class="cpcl-donut cpcl-donut-3d" role="img" aria-label="Rekap {{ $cpclTotal }} CPCL">
                 <svg viewBox="0 0 220 220" aria-hidden="true">
                     @if ($cpclTotal > 0)
                         @if ($dashSesuai > 0)
-                            <circle cx="110" cy="110" r="82" fill="none" stroke="{{ $donutColors['sesuai'] }}" stroke-width="26" stroke-dasharray="{{ $dashSesuai }} {{ $circumference - $dashSesuai }}" stroke-dashoffset="0" transform="rotate(-90 110 110)"/>
+                            <circle class="donut-seg" tabindex="0" role="button" aria-label="BAST sudah sesuai: {{ number_format($cpclCounts['sesuai'], 0, ',', '.') }}" cx="110" cy="110" r="82" fill="none" stroke="{{ $donutColors['sesuai'] }}" stroke-width="26" stroke-dasharray="{{ $dashSesuai }} {{ $circumference - $dashSesuai }}" stroke-dashoffset="0" data-donut-segment="0" data-dash="{{ $dashSesuai }}" data-offset="0" data-circumference="{{ $circumference }}" data-label="BAST sudah sesuai" data-count="{{ $cpclCounts['sesuai'] }}" data-color="{{ $donutColors['sesuai'] }}" transform="rotate(-90 110 110)"/>
                         @endif
                         @if ($dashBelumSesuai > 0)
-                            <circle cx="110" cy="110" r="82" fill="none" stroke="{{ $donutColors['belum_sesuai'] }}" stroke-width="26" stroke-dasharray="{{ $dashBelumSesuai }} {{ $circumference - $dashBelumSesuai }}" stroke-dashoffset="{{ -$dashSesuai }}" transform="rotate(-90 110 110)"/>
+                            <circle class="donut-seg" tabindex="0" role="button" aria-label="BAST belum sesuai: {{ number_format($cpclCounts['belum_sesuai'], 0, ',', '.') }}" cx="110" cy="110" r="82" fill="none" stroke="{{ $donutColors['belum_sesuai'] }}" stroke-width="26" stroke-dasharray="{{ $dashBelumSesuai }} {{ $circumference - $dashBelumSesuai }}" stroke-dashoffset="{{ -$dashSesuai }}" data-donut-segment="1" data-dash="{{ $dashBelumSesuai }}" data-offset="{{ -$dashSesuai }}" data-circumference="{{ $circumference }}" data-label="BAST belum sesuai" data-count="{{ $cpclCounts['belum_sesuai'] }}" data-color="{{ $donutColors['belum_sesuai'] }}" transform="rotate(-90 110 110)"/>
                         @endif
                         @if ($dashBelumLapor > 0)
-                            <circle cx="110" cy="110" r="82" fill="none" stroke="{{ $donutColors['belum_melapor'] }}" stroke-width="26" stroke-dasharray="{{ $dashBelumLapor }} {{ $circumference - $dashBelumLapor }}" stroke-dashoffset="{{ -($dashSesuai + $dashBelumSesuai) }}" transform="rotate(-90 110 110)"/>
+                            <circle class="donut-seg" tabindex="0" role="button" aria-label="Poktan belum melapor: {{ number_format($cpclCounts['belum_melapor'], 0, ',', '.') }}" cx="110" cy="110" r="82" fill="none" stroke="{{ $donutColors['belum_melapor'] }}" stroke-width="26" stroke-dasharray="{{ $dashBelumLapor }} {{ $circumference - $dashBelumLapor }}" stroke-dashoffset="{{ -($dashSesuai + $dashBelumSesuai) }}" data-donut-segment="2" data-dash="{{ $dashBelumLapor }}" data-offset="{{ -($dashSesuai + $dashBelumSesuai) }}" data-circumference="{{ $circumference }}" data-label="Poktan belum melapor" data-count="{{ $cpclCounts['belum_melapor'] }}" data-color="{{ $donutColors['belum_melapor'] }}" transform="rotate(-90 110 110)"/>
                         @endif
                     @else
                         <circle cx="110" cy="110" r="82" fill="none" stroke="#e5edf0" stroke-width="26"/>
@@ -90,17 +91,17 @@
             </div>
         </div>
         <div class="cpcl-donut-legend" aria-live="polite">
-            <div class="cpcl-donut-item">
+            <div class="cpcl-donut-item" tabindex="0" data-donut-legend="0" style="--seg-color:{{ $donutColors['sesuai'] }}">
                 <span class="cpcl-donut-dot" style="background:{{ $donutColors['sesuai'] }}"></span>
                 <span class="cpcl-donut-name">BAST sudah sesuai</span>
                 <strong class="cpcl-donut-value">{{ number_format($cpclCounts['sesuai'], 0, ',', '.') }}</strong>
             </div>
-            <div class="cpcl-donut-item">
+            <div class="cpcl-donut-item" tabindex="0" data-donut-legend="1" style="--seg-color:{{ $donutColors['belum_sesuai'] }}">
                 <span class="cpcl-donut-dot" style="background:{{ $donutColors['belum_sesuai'] }}"></span>
                 <span class="cpcl-donut-name">BAST belum sesuai</span>
                 <strong class="cpcl-donut-value">{{ number_format($cpclCounts['belum_sesuai'], 0, ',', '.') }}</strong>
             </div>
-            <div class="cpcl-donut-item">
+            <div class="cpcl-donut-item" tabindex="0" data-donut-legend="2" style="--seg-color:{{ $donutColors['belum_melapor'] }}">
                 <span class="cpcl-donut-dot" style="background:{{ $donutColors['belum_melapor'] }}"></span>
                 <span class="cpcl-donut-name">Poktan belum melapor</span>
                 <strong class="cpcl-donut-value">{{ number_format($cpclCounts['belum_melapor'], 0, ',', '.') }}</strong>

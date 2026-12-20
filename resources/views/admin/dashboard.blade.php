@@ -65,17 +65,18 @@
             <div class="panel-heading cpcl-chart-heading"><div><h2>Rekap Status CPCL</h2><p>Jumlah CPCL berdasarkan status pelaporan.</p></div>
                 <form class="cpcl-scope-control" method="get" action="{{ route('dashboard') }}"><span>Cakupan diagram</span><select name="cakupan" aria-label="Pilih cakupan diagram" onchange="this.form.submit()">@foreach ($scopeOptions as $option)<option value="{{ $option['value'] }}" @selected($scope === $option['value'])>{{ $option['label'] }}</option>@endforeach</select></form>
             </div>
-            <div class="cpcl-donut-layout"><div class="cpcl-donut-wrap"><div class="cpcl-donut" role="img" aria-label="Diagram status {{ $scope }}">
+            @php($adminScopeLabel = $scope === 'Nasional' ? 'Seluruh Indonesia' : $scopeOptions->firstWhere('value', $scope)['label'])
+            <div class="cpcl-donut-layout" data-interactive-donut data-total="{{ $chartTotal }}" data-default-label="Total CPCL" data-default-scope="{{ $adminScopeLabel }}"><div class="cpcl-donut-wrap"><div class="cpcl-donut-tooltip" hidden></div><div class="cpcl-donut cpcl-donut-3d" role="img" aria-label="Diagram status {{ $scope }}">
                 <svg viewBox="0 0 220 220" aria-hidden="true">
                     @if ($chartTotal > 0)
-                        @foreach ($chartSegments as $segment)<circle cx="110" cy="110" r="82" fill="none" stroke="{{ $segment['color'] }}" stroke-width="26" stroke-dasharray="{{ $segment['dash'] }} {{ $circumference - $segment['dash'] }}" stroke-dashoffset="{{ $segment['offset'] }}" transform="rotate(-90 110 110)"/>@endforeach
+                        @foreach ($chartSegments as $segment)<circle class="donut-seg" tabindex="0" role="button" aria-label="{{ $segment['label'] }}: {{ $segment['count'] }}" cx="110" cy="110" r="82" fill="none" stroke="{{ $segment['color'] }}" stroke-width="26" stroke-dasharray="{{ $segment['dash'] }} {{ $circumference - $segment['dash'] }}" stroke-dashoffset="{{ $segment['offset'] }}" data-donut-segment="{{ $segment['index'] }}" data-dash="{{ $segment['dash'] }}" data-offset="{{ $segment['offset'] }}" data-circumference="{{ $circumference }}" data-label="{{ $segment['label'] }}" data-count="{{ $segment['count'] }}" data-color="{{ $segment['color'] }}" transform="rotate(-90 110 110)"/>@endforeach
                     @else
                         <circle cx="110" cy="110" r="82" fill="none" stroke="#e5edf0" stroke-width="26"/>
                     @endif
                 </svg>
-                <div class="cpcl-donut-center"><span>Total CPCL</span><strong>{{ $chartTotal }}</strong><small>{{ $scope === 'Nasional' ? 'Seluruh Indonesia' : $scopeOptions->firstWhere('value', $scope)['label'] }}</small></div>
+                <div class="cpcl-donut-center"><span>Total CPCL</span><strong>{{ $chartTotal }}</strong><small>{{ $adminScopeLabel }}</small></div>
             </div></div><div class="cpcl-donut-legend" aria-live="polite">
-                @foreach ($statusCounts as $label => $count)<div class="cpcl-donut-item"><i class="cpcl-donut-dot" style="background:{{ $chartColors[$loop->index] }}"></i><span class="cpcl-donut-name">{{ $label }}</span><strong class="cpcl-donut-value">{{ $count }}</strong></div>@endforeach
+                @foreach ($statusCounts as $label => $count)<div class="cpcl-donut-item" tabindex="0" data-donut-legend="{{ $loop->index }}" style="--seg-color:{{ $chartColors[$loop->index] }}"><i class="cpcl-donut-dot" style="background:{{ $chartColors[$loop->index] }}"></i><span class="cpcl-donut-name">{{ $label }}</span><strong class="cpcl-donut-value">{{ $count }}</strong></div>@endforeach
             </div></div>
             <div class="cpcl-chart-note">Statistik dihitung dari CPCL dan status paket yang tersimpan. Belum tersedia status verifikasi akan ditampilkan sebagai “Menunggu pemeriksaan”.</div>
         </section>

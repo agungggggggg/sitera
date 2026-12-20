@@ -80,13 +80,21 @@ class AdminDashboardController extends Controller
         $circumference = 2 * pi() * 82;
         $dashOffset = 0.0;
         $chartSegments = [];
+        $legendIndex = 0;
         foreach ($statusCounts as $statusLabel => $statusCount) {
-            if ($statusCount < 1 || $chartTotal < 1) {
-                continue;
+            if ($statusCount >= 1 && $chartTotal >= 1) {
+                $dashLength = $statusCount / $chartTotal * $circumference;
+                $chartSegments[] = [
+                    'index' => $legendIndex,
+                    'label' => $statusLabel,
+                    'count' => $statusCount,
+                    'color' => $statusColorMap[$statusLabel],
+                    'dash' => $dashLength,
+                    'offset' => -$dashOffset,
+                ];
+                $dashOffset += $dashLength;
             }
-            $dashLength = $statusCount / $chartTotal * $circumference;
-            $chartSegments[] = ['color' => $statusColorMap[$statusLabel], 'dash' => $dashLength, 'offset' => -$dashOffset];
-            $dashOffset += $dashLength;
+            $legendIndex++;
         }
 
         return view('admin.dashboard', [

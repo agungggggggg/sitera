@@ -1785,3 +1785,137 @@
 @media(max-width:480px){
  .cpcl-import-cards{grid-template-columns:1fr}
 }
+
+/* Searchable region combobox in manual CPCL form */
+.cpcl-combo-field{position:relative}
+.cpcl-combo-field input{padding-right:28px}
+.cpcl-combo-chevron{
+  position:absolute;
+  right:10px;
+  top:50%;
+  transform:translateY(-50%);
+  color:#6c818b;
+  font-size:11px;
+  pointer-events:none;
+  transition:transform .16s ease,color .16s ease
+}
+.cpcl-combo-field:focus-within .cpcl-combo-chevron{
+  color:#086288;
+  transform:translateY(-50%) rotate(180deg)
+}
+.cpcl-combo-list[hidden]{display:none!important}
+.cpcl-combo-list{
+  position:absolute;
+  left:0;
+  right:0;
+  top:calc(100% + 4px);
+  z-index:60;
+  max-height:220px;
+  overflow-y:auto;
+  padding:4px;
+  border:1px solid #bfd6e3;
+  border-radius:9px;
+  background:#fff;
+  box-shadow:0 14px 32px rgba(8,46,66,.16)
+}
+.cpcl-combo-option{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:1px;
+  padding:8px 10px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:#1c3d4b;
+  text-align:left;
+  font-size:11px;
+  cursor:pointer;
+  transition:background-color .12s ease,color .12s ease
+}
+.cpcl-combo-option strong{font-weight:700;font-size:11px}
+.cpcl-combo-option small{color:#718892;font-size:9px}
+.cpcl-combo-option:hover,.cpcl-combo-option.is-active{
+  background:#e8f4f8;
+  color:#086288
+}
+.cpcl-combo-empty{
+  padding:10px 12px;
+  color:#7a8e98;
+  font-size:10px;
+  text-align:center
+}
+
+/* Audit Log date filters & actions */
+.audit-filter-main{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  gap:8px
+}
+.audit-search{flex:1 1 220px;min-width:190px}
+.audit-select-wrap{flex:0 1 165px;min-width:140px}
+.audit-date-wrap{
+  display:grid;
+  gap:3px;
+  flex:0 0 150px;
+  min-width:136px;
+  color:#6c818b;
+  font-size:9px;
+  font-weight:700
+}
+.audit-date-input{
+  height:38px;
+  width:100%;
+  padding:0 10px;
+  border:1px solid #d5e2e9;
+  border-radius:8px;
+  background:#fff;
+  color:#34525e;
+  font-size:11px;
+  transition:border-color .16s ease,box-shadow .16s ease
+}
+.audit-date-input:hover{border-color:#9fc6d5}
+.audit-date-input:focus{outline:none;border-color:#086288;box-shadow:0 0 0 3px rgba(8,98,136,.12)}
+.audit-filter-actions{display:flex;align-items:center;gap:6px;flex:none}
+.audit-filter-btn{
+  height:38px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 15px;
+  border:0;
+  border-radius:8px;
+  background:#086288;
+  color:#fff;
+  font-size:11px;
+  font-weight:700;
+  cursor:pointer;
+  box-shadow:0 3px 10px rgba(8,98,136,.18);
+  transition:transform .16s cubic-bezier(.22,1,.36,1),background-color .16s ease,box-shadow .16s ease
+}
+.audit-filter-btn:hover{background:#064d69;transform:translateY(-2px);box-shadow:0 6px 16px rgba(8,98,136,.26)}
+.audit-filter-btn:active{transform:translateY(0) scale(.96)}
+@media(max-width:560px){
+  .audit-filter-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .audit-search{grid-column:1/-1}
+  .audit-date-wrap{min-width:0;width:100%}
+  .audit-date-input,.audit-filter-btn{height:44px;min-height:44px}
+  .audit-filter-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+}
+
+/* Tactile button animations in Super Admin */
+.cpcl-act-btn,.audit-reset,.account-confirm-cancel,.account-confirm-submit,.account-confirm-back,.cpcl-page-btn,.row-actions button{
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .18s cubic-bezier(.22,1,.36,1),background-color .16s ease,border-color .16s ease,box-shadow .18s ease,filter .16s ease
+}
+.cpcl-act-btn:hover,.audit-reset:hover,.account-confirm-cancel:hover,.account-confirm-submit:hover,.account-confirm-back:hover,.cpcl-page-btn:hover,.row-actions button:hover{
+  transform:translateY(-2px);
+  box-shadow:0 6px 14px rgba(8,52,72,.14)
+}
+.cpcl-act-btn:active,.audit-reset:active,.account-confirm-cancel:active,.account-confirm-submit:active,.account-confirm-back:active,.cpcl-page-btn:active,.row-actions button:active{
+  transform:translateY(0) scale(.95);
+  box-shadow:0 2px 6px rgba(8,52,72,.12)
+}

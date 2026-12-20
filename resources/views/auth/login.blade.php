@@ -85,18 +85,76 @@
     </section>
     </div>
   </main>
+
+  <div class="forgot-modal-overlay" id="forgot-password-modal" role="dialog" aria-modal="true" aria-labelledby="forgot-modal-title" hidden>
+    <section class="forgot-modal-card">
+      <button class="modal-return-btn" id="forgot-modal-close" type="button" aria-label="Kembali ke login">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </button>
+      <span class="forgot-modal-kicker">PENGATURAN AKUN</span>
+      <h2 id="forgot-modal-title">Lupa Password?</h2>
+      <p class="forgot-modal-intro">Untuk menjaga keamanan akun, reset password dilakukan oleh Super Admin SITERA.</p>
+      <div class="forgot-modal-note">
+        <strong>Langkah selanjutnya</strong>
+        Silakan hubungi Super Admin SITERA untuk meminta password Anda dikembalikan ke password default.
+      </div>
+    </section>
+  </div>
+
   <script>
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        window.location.reload();
+      }
+    });
+
     (() => {
       const password = document.getElementById('password');
       const toggle = document.getElementById('toggle-password');
-      if (!password || !toggle) return;
-      toggle.addEventListener('click', () => {
-        const visible = password.type === 'password';
-        password.type = visible ? 'text' : 'password';
-        toggle.setAttribute('aria-pressed', String(visible));
-        toggle.setAttribute('aria-label', visible ? 'Sembunyikan password' : 'Tampilkan password');
-        const eyeSlash = document.getElementById('eye-slash');
-        if (eyeSlash) eyeSlash.style.display = visible ? 'block' : 'none';
+      if (password && toggle) {
+        toggle.addEventListener('click', () => {
+          const visible = password.type === 'password';
+          password.type = visible ? 'text' : 'password';
+          toggle.setAttribute('aria-pressed', String(visible));
+          toggle.setAttribute('aria-label', visible ? 'Sembunyikan password' : 'Tampilkan password');
+          const eyeSlash = document.getElementById('eye-slash');
+          if (eyeSlash) eyeSlash.style.display = visible ? 'block' : 'none';
+        });
+      }
+
+      const mainScene = document.querySelector('.LOGI-nin');
+      const forgotLink = document.getElementById('forgot-password');
+      const forgotModal = document.getElementById('forgot-password-modal');
+      const forgotClose = document.getElementById('forgot-modal-close');
+      if (!mainScene || !forgotLink || !forgotModal || !forgotClose) return;
+
+      const openModal = () => {
+        forgotModal.hidden = false;
+        mainScene.classList.add('is-modal-open');
+        mainScene.setAttribute('aria-hidden', 'true');
+        forgotClose.focus();
+      };
+
+      const closeModal = () => {
+        forgotModal.hidden = true;
+        mainScene.classList.remove('is-modal-open');
+        mainScene.removeAttribute('aria-hidden');
+        forgotLink.focus();
+      };
+
+      forgotLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        openModal();
+      });
+
+      forgotClose.addEventListener('click', closeModal);
+
+      forgotModal.addEventListener('click', (event) => {
+        if (event.target === forgotModal) closeModal();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !forgotModal.hidden) closeModal();
       });
     })();
   </script>

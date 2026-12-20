@@ -30,9 +30,11 @@ Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redi
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
     Route::get('/forgot-password', [AdminPasswordResetController::class, 'forgot'])->name('password.request');
 });
+
+Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+Route::get('/logout', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
 
 Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/password/first-login', [FirstPasswordChangeController::class, 'edit'])->name('password.first-login');

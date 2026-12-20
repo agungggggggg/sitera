@@ -2,19 +2,13 @@
     <div class="audit-panel-heading">
         <div>
             <h2 id="audit-card-title">Audit Log</h2>
-            <p>Riwayat tindakan administratif. Tampilan ini hanya-baca.</p>
+            <p>Riwayat tindakan administratif. Tampilan ini hanya-baca. Zona waktu mengikuti WIB (Asia/Jakarta).</p>
         </div>
     </div>
 
     <form class="audit-filter-form" method="GET" action="{{ url()->current() }}" aria-label="Filter Audit Log">
         @if (request()->query('view') === 'audit')
             <input type="hidden" name="view" value="audit">
-        @endif
-        @if (filled($auditFilters['date_from'] ?? ''))
-            <input type="hidden" name="date_from" value="{{ $auditFilters['date_from'] }}">
-        @endif
-        @if (filled($auditFilters['date_to'] ?? ''))
-            <input type="hidden" name="date_to" value="{{ $auditFilters['date_to'] }}">
         @endif
         @if (filled($auditFilters['per_page'] ?? ''))
             <input type="hidden" name="per_page" value="{{ $auditFilters['per_page'] }}">
@@ -42,7 +36,18 @@
                     @endforeach
                 </select>
             </label>
-            <a class="audit-reset" href="{{ route('admin.index', ['view' => 'audit']) }}">Reset</a>
+            <label class="audit-date-wrap">
+                <span>Dari</span>
+                <input class="audit-date-input" type="date" name="date_from" value="{{ $auditFilters['date_from'] ?? '' }}" aria-label="Tanggal dari">
+            </label>
+            <label class="audit-date-wrap">
+                <span>Sampai</span>
+                <input class="audit-date-input" type="date" name="date_to" value="{{ $auditFilters['date_to'] ?? '' }}" aria-label="Tanggal sampai">
+            </label>
+            <div class="audit-filter-actions">
+                <button class="audit-filter-btn" type="submit">Filter</button>
+                <a class="audit-reset" href="{{ route('admin.index', ['view' => 'audit']) }}">Reset</a>
+            </div>
         </div>
     </form>
 
@@ -54,7 +59,7 @@
         <table class="data-table audit-table">
             <thead>
                 <tr>
-                    <th scope="col">WAKTU</th>
+                    <th scope="col">WAKTU (WIB)</th>
                     <th scope="col">AKTOR</th>
                     <th scope="col">TINDAKAN</th>
                     <th scope="col">OBJEK</th>
@@ -65,7 +70,7 @@
             <tbody>
                 @forelse ($auditLogs as $log)
                     <tr>
-                        <td class="audit-time">{{ $log->created_at->translatedFormat('j M Y, H.i') }}</td>
+                        <td class="audit-time">{{ $log->created_at->translatedFormat('j M Y, H.i') }} WIB</td>
                         <td class="audit-actor">{{ $log->display_actor }}</td>
                         <td class="audit-action">{{ $log->display_action }}</td>
                         <td class="audit-object">{{ $log->display_object }}</td>
@@ -83,7 +88,7 @@
     @endif
 </section>
 <script>
-    document.querySelectorAll('.audit-filter-main select').forEach((select) => {
-        select.addEventListener('change', () => select.form.requestSubmit());
+    document.querySelectorAll('.audit-filter-main select, .audit-filter-main input[type="date"]').forEach((control) => {
+        control.addEventListener('change', () => control.form.requestSubmit());
     });
 </script>

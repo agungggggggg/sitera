@@ -30,7 +30,11 @@ class AuditLogTest extends TestCase
         app(AuditLogger::class)->log($admin, 'user.deleted', 'success', 'user', 43);
         $response = $this->actingAs($admin)->get('/_test/audit?q=42&action=user.created&result=success&date_from=2026-11-05&date_to=2026-11-05&per_page=10');
         $response->assertOk()->assertViewHas('auditLogs', fn ($logs) => $logs->total() === 1 && $logs->first()->id === $match->id);
-        $response->assertSee('user.created')->assertSee('42');
+        $response->assertSee('user.created')
+            ->assertSee('42')
+            ->assertSee('name="date_from"', false)
+            ->assertSee('name="date_to"', false)
+            ->assertSee('WIB');
     }
 
     public function test_guest_and_every_non_admin_role_are_denied(): void

@@ -62,4 +62,78 @@ class AuthenticationTest extends TestCase
 
         $response->assertOk()->assertSee('Super Admin');
     }
+
+    public function test_post_login_while_authenticated_as_reporter_switches_cleanly_to_admin(): void
+    {
+        $reporterRole = Role::create(['code' => 'pelapor_daerah', 'name' => 'Pelapor Daerah']);
+        $adminRole = Role::create(['code' => 'super_admin', 'name' => 'Super Admin']);
+        $reporter = User::factory()->create([
+            'role_id' => $reporterRole->id,
+            'email' => 'pelapor-switch@example.test',
+            'password' => Hash::make('reporter-pass-123'),
+        ]);
+        $admin = User::factory()->create([
+            'role_id' => $adminRole->id,
+            'email' => 'admin-switch@example.test',
+            'password' => Hash::make('admin-pass-123'),
+        ]);
+
+        $response = $this->actingAs($reporter)->post('/login', [
+            'login' => $admin->email,
+            'password' => 'admin-pass-123',
+        ]);
+
+        $response->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($admin);
+        $this->get('/dashboard')->assertOk()->assertViewIs('admin.dashboard');
+    }
+
+    public function test_failed_post_login_while_authenticated_does_not_switch_or_drop_session(): void
+    {
+        $reporterRole = Role::create(['code' => 'pelapor_daerah', 'name' => 'Pelapor Daerah']);
+        $adminRole = Role::create(['code' => 'super_admin', 'name' => 'Super Admin']);
+        $reporter = User::factory()->create([
+            'role_id' => $reporterRole->id,
+            'email' => 'pelapor-keep@example.test',
+            'password' => Hash::make('reporter-pass-123'),
+        ]);
+        $admin = User::factory()->create([
+            'role_id' => $adminRole->id,
+            'email' => 'admin-fail@example.test',
+            'password' => Hash::make('admin-pass-123'),
+        ]);
+
+        $response = $this->actingAs($reporter)->from('/login')->post('/login', [
+            'login' => $admin->email,
+            'password' => 'wrong-password',
+        ]);
+
+        $response->assertSessionHasErrors('login');
+        $this->assertAuthenticatedAs($reporter);
+    }
+
+    public function test_login_and_dashboard_responses_prevent_browser_bfcache(): void
+    {
+        $adminRole = Role::create(['code' => 'super_admin', 'name' => 'Super Admin']);
+        $admin = User::factory()->create(['role_id' => $adminRole->id]);
+
+        $loginResponse = $this->get('/login');
+        $loginResponse->assertOk();
+        $this->assertStringContainsString('no-store', (string) $loginResponse->headers->get('Cache-Control'));
+
+        $dashboardResponse = $this->actingAs($admin)->get('/dashboard');
+        $dashboardResponse->assertOk();
+        $this->assertStringContainsString('no-store', (string) $dashboardResponse->headers->get('Cache-Control'));
+    }
+
+    public function test_get_logout_redirects_cleanly_without_logging_out_user(): void
+    {
+        $this->get('/logout')->assertRedirect('/login');
+
+        $role = Role::create(['code' => 'pelapor_daerah', 'name' => 'Pelapor Daerah']);
+        $user = User::factory()->create(['role_id' => $role->id]);
+
+        $this->actingAs($user)->get('/logout')->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($user);
+    }
 }

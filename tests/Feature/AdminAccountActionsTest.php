@@ -17,6 +17,7 @@ class AdminAccountActionsTest extends TestCase
     {
         $admin = $this->user('super_admin');
         $reporter = $this->user('pelapor_daerah', [
+            'name' => 'Budi Santoso',
             'username' => 'pending-pic',
             'contact' => 'PIC Kabupaten',
             'is_active' => false,
@@ -27,9 +28,10 @@ class AdminAccountActionsTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.users.verify-pic', $reporter))
             ->assertRedirect('/admin-only?view=accounts')
-            ->assertSessionHas('status', 'PIC akun pending-pic berhasil diverifikasi. Status aktivasi password tidak berubah.');
+            ->assertSessionHas('status', 'PIC Budi Santoso (akun pending-pic) berhasil diverifikasi. Status aktivasi password tidak berubah.');
 
         $emailOnlyReporter = $this->user('pelapor_daerah', [
+            'name' => 'Siti Aminah',
             'username' => null,
             'email' => 'email-only-pic@example.test',
             'contact' => '08111111111',
@@ -41,7 +43,21 @@ class AdminAccountActionsTest extends TestCase
 
         $this->actingAs($admin)->post(route('admin.users.verify-pic', $emailOnlyReporter))
             ->assertRedirect('/admin-only?view=accounts')
-            ->assertSessionHas('status', 'PIC akun email-only-pic@example.test berhasil diverifikasi. Status aktivasi password tidak berubah.');
+            ->assertSessionHas('status', 'PIC Siti Aminah (akun email-only-pic@example.test) berhasil diverifikasi. Status aktivasi password tidak berubah.');
+
+        $placeholderReporter = $this->user('pelapor_daerah', [
+            'name' => 'Pengguna Baru',
+            'username' => 'belum-isi-nama',
+            'contact' => '08122222222',
+            'is_active' => false,
+            'must_change_password' => true,
+            'pic_verified_at' => null,
+            'pic_verified_by' => null,
+        ]);
+
+        $this->actingAs($admin)->post(route('admin.users.verify-pic', $placeholderReporter))
+            ->assertRedirect('/admin-only?view=accounts')
+            ->assertSessionHas('status', 'PIC akun belum-isi-nama berhasil diverifikasi. Status aktivasi password tidak berubah.');
 
         $this->assertNotNull($reporter->fresh()->pic_verified_at);
         $this->assertSame($admin->id, $reporter->fresh()->pic_verified_by);

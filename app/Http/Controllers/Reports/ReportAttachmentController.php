@@ -17,6 +17,9 @@ class ReportAttachmentController extends Controller
 
         $file = $request->validate([
             'file' => ['required', 'file', 'max:10240', 'mimes:jpg,jpeg,png,pdf,xls,xlsx,csv'],
+        ], [
+            'file.max' => 'Ukuran lampiran maksimal 10 MB.',
+            'file.mimes' => 'Lampiran harus berformat JPG, JPEG, PNG, PDF, XLS, XLSX, atau CSV.',
         ])['file'];
 
         $path = $file->store('reports/'.$report->id, 'local');

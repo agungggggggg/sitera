@@ -139,6 +139,13 @@ class ReportPackageController extends Controller
             'bast' => ['nullable', 'file', 'max:10240', 'mimes:pdf', PackageDocumentValidator::pdfRule()],
             'lpj' => ['nullable', 'file', 'max:10240', 'mimes:pdf', PackageDocumentValidator::pdfRule()],
             'dokumentasi' => ['nullable', 'file', 'max:25600', 'mimes:pptx', PackageDocumentValidator::pptxRule()],
+        ], [
+            'bast.max' => 'Ukuran berkas BAST maksimal 10 MB.',
+            'lpj.max' => 'Ukuran berkas LPJ maksimal 10 MB.',
+            'dokumentasi.max' => 'Ukuran berkas dokumentasi maksimal 25 MB.',
+            'bast.mimes' => 'Berkas BAST harus berformat PDF.',
+            'lpj.mimes' => 'Berkas LPJ harus berformat PDF.',
+            'dokumentasi.mimes' => 'Berkas dokumentasi harus berformat PPTX.',
         ]);
 
         if (! isset($files['bast']) && ! isset($files['lpj']) && ! isset($files['dokumentasi'])) {
@@ -246,6 +253,13 @@ class ReportPackageController extends Controller
             'bast' => [$required && ! $existing['bast'] ? 'required' : 'nullable', 'file', 'max:10240', 'mimes:pdf', PackageDocumentValidator::pdfRule()],
             'lpj' => [$required && ! $existing['lpj'] ? 'required' : 'nullable', 'file', 'max:10240', 'mimes:pdf', PackageDocumentValidator::pdfRule()],
             'dokumentasi' => [$required && ! $existing['dokumentasi'] ? 'required' : 'nullable', 'file', 'max:25600', 'mimes:pptx', PackageDocumentValidator::pptxRule()],
+        ], [
+            'bast.max' => 'Ukuran berkas BAST maksimal 10 MB.',
+            'lpj.max' => 'Ukuran berkas LPJ maksimal 10 MB.',
+            'dokumentasi.max' => 'Ukuran berkas dokumentasi maksimal 25 MB.',
+            'bast.mimes' => 'Berkas BAST harus berformat PDF.',
+            'lpj.mimes' => 'Berkas LPJ harus berformat PDF.',
+            'dokumentasi.mimes' => 'Berkas dokumentasi harus berformat PPTX.',
         ]);
     }
 

@@ -3,49 +3,150 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#086288">
+    <meta name="theme-color" content="#3d75aa">
     <meta name="description" content="Panduan bantuan akses akun SITERA.">
     <title>Lupa Password — SITERA</title>
     <link rel="icon" type="image/webp" href="{{ asset('sitera/sitera-logo.webp') }}">
     <link rel="stylesheet" href="{{ asset('sitera/theme.css') }}">
+    <link rel="stylesheet" href="{{ asset('sitera/login/global.css') }}">
+    <link rel="stylesheet" href="{{ asset('sitera/login/style.css') }}">
     <style>
-        *{box-sizing:border-box}
-        body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 12% 10%,#e4f2f6 0,transparent 38%),#f5f9fb;color:#17323d;font-family:'DM Sans',Arial,sans-serif}
-        .password-help-card{width:min(100%,500px);padding:36px;border:1px solid #dce8ed;border-radius:18px;background:#fff;box-shadow:0 18px 54px rgba(8,62,83,.09)}
-        .password-help-brand{display:inline-flex;align-items:center;gap:11px;margin-bottom:34px;color:#17323d;text-decoration:none}
-        .password-help-brand .brand-logo{display:grid;width:46px;height:46px;place-items:center}
-        .password-help-brand img{display:block;width:100%;height:100%;object-fit:contain}
-        .password-help-brand strong{display:block;font:800 16px Manrope,Arial,sans-serif;letter-spacing:.04em}
-        .password-help-brand small{display:block;margin-top:3px;color:#728892;font-size:9px}
-        .password-help-icon{display:grid;width:43px;height:43px;place-items:center;margin-bottom:17px;border:1px solid #cfe2ea;border-radius:12px;background:#f2f8fb;color:#086288;font-size:20px}
-        .password-help-icon svg{width:20px;height:20px;display:block}
-        .password-help-kicker{color:#086288;font-size:9px;font-weight:800;letter-spacing:.12em}
-        .password-help-card h1{margin:8px 0 9px;color:#173d4d;font:800 clamp(24px,6vw,30px)/1.2 Manrope,Arial,sans-serif;letter-spacing:-.035em}
-        .password-help-intro{margin:0;color:#71858e;font-size:13px;line-height:1.7}
-        .password-help-note{margin:21px 0;padding:14px 15px;border:1px solid #dceaf0;border-radius:10px;background:#f6fafc;color:#5e7782;font-size:12px;line-height:1.7}
-        .password-help-note strong{display:block;margin-bottom:4px;color:#294d5b;font-size:12px}
-        .password-help-contact{margin:0 0 22px;color:#526f7b;font-size:12px;line-height:1.6}
-        .password-help-actions{display:flex;flex-wrap:wrap;gap:10px}
-        .password-help-actions a{display:inline-flex;min-height:46px;align-items:center;justify-content:center;padding:0 18px;border:1px solid #cfe2ea;border-radius:9px;background:#086288;color:#fff;font-size:12px;font-weight:750;text-decoration:none}
-        .password-help-actions a:hover{background:#064d69}
-        .password-help-footer{margin-top:27px;padding-top:16px;border-top:1px solid #edf2f4;color:#91a0a6;font-size:9px;line-height:1.6}
-        @media(max-width:480px){body{padding:15px}.password-help-card{padding:25px 21px;border-radius:14px}.password-help-brand{margin-bottom:27px}.password-help-note{margin:17px 0;padding:12px}.password-help-actions a{width:100%;min-height:48px}}
+        html, body { height: 100%; }
+        body.password-help-page {
+            position: relative;
+            margin: 0;
+            min-height: 100vh;
+            min-height: 100svh;
+            background: #2f4354;
+            color: #0f172a;
+            font-family: 'Inclusive Sans', 'DM Sans', Arial, Helvetica, sans-serif;
+            overflow-x: hidden;
+        }
+        .auth-modal-backdrop-scene {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+            filter: blur(6px);
+            transform: scale(1.02);
+        }
+        .auth-modal-backdrop-scene .LOGI-nin { min-height: 100%; }
+        .auth-modal-scrim {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+            background: rgba(15, 25, 38, 0.34);
+            pointer-events: none;
+        }
+        .auth-modal-stage {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            min-height: 100svh;
+            display: grid;
+            place-items: center;
+            padding: 24px 16px;
+        }
+        .password-help-card {
+            position: relative;
+            width: min(100%, 440px);
+            padding: 26px 28px;
+            border-radius: 14px;
+            background: #ffffff;
+            box-shadow: 0 24px 60px rgba(15, 35, 58, 0.28);
+        }
+        .modal-return-btn {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            display: grid;
+            place-items: center;
+            width: 30px;
+            height: 30px;
+            border: 0;
+            border-radius: 999px;
+            background: #334155;
+            color: #ffffff;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s ease, transform 0.15s ease;
+        }
+        .modal-return-btn:hover {
+            background: #1e293b;
+        }
+        .modal-return-btn:focus-visible {
+            outline: 2px solid #3d75aa;
+            outline-offset: 2px;
+        }
+        .modal-return-btn svg {
+            width: 15px;
+            height: 15px;
+            display: block;
+        }
+        .password-help-kicker {
+            display: block;
+            margin: 0 40px 6px 0;
+            color: #64748b;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+        }
+        .password-help-card h1 {
+            margin: 0 40px 8px 0;
+            color: #0f172a;
+            font-size: 26px;
+            line-height: 1.2;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+        .password-help-intro {
+            margin: 0 0 18px;
+            color: #475569;
+            font-size: 12.5px;
+            line-height: 1.5;
+        }
+        .password-help-note {
+            margin: 0;
+            padding: 14px 16px;
+            border: 1px solid #eef2f6;
+            border-radius: 10px;
+            background: #f8fafc;
+            color: #475569;
+            font-size: 12px;
+            line-height: 1.55;
+        }
+        .password-help-note strong {
+            display: block;
+            margin-bottom: 4px;
+            color: #2b5b8c;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        @media (max-width: 480px) {
+            .auth-modal-stage { padding: 16px; }
+            .password-help-card { padding: 22px 20px; border-radius: 12px; }
+            .password-help-card h1 { font-size: 23px; }
+        }
     </style>
 </head>
 <body class="password-help-page">
-    <main class="password-help-card" aria-labelledby="password-help-title">
-        <a class="password-help-brand" href="{{ route('login') }}" aria-label="SITERA — kembali ke login">
-            <span class="brand-logo"><img src="{{ asset('sitera/sitera-logo.webp') }}" alt="Logo SITERA"></span>
-            <span><strong>SITERA</strong><small>Sistem Informasi Irigasi Tersier</small></span>
-        </a>
-        <div class="password-help-icon" aria-hidden="true">@include('partials.icon', ['name' => 'key'])</div>
-        <span class="password-help-kicker">BANTUAN AKSES AKUN</span>
-        <h1 id="password-help-title">Lupa password?</h1>
-        <p class="password-help-intro">Untuk menjaga keamanan akun, reset password dilakukan oleh Super Admin SITERA.</p>
-        <div class="password-help-note"><strong>Langkah selanjutnya</strong>Silakan hubungi Super Admin SITERA untuk meminta password Anda dikembalikan ke password default.</div>
-        <p class="password-help-contact"><strong>Hubungi Super Admin</strong> instansi Anda untuk bantuan akses.</p>
-        <div class="password-help-actions"><a href="{{ route('login') }}">← Kembali ke login</a></div>
-        <footer class="password-help-footer">SITERA · Kementerian Pertanian · Portal operasional internal</footer>
+    @include('auth.partials.login-backdrop')
+
+    <main class="auth-modal-stage">
+        <section class="password-help-card" role="dialog" aria-modal="true" aria-labelledby="password-help-title">
+            <a class="modal-return-btn" href="{{ route('login') }}" aria-label="Kembali ke login">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </a>
+            <span class="password-help-kicker">PENGATURAN AKUN</span>
+            <h1 id="password-help-title">Lupa Password?</h1>
+            <p class="password-help-intro">Untuk menjaga keamanan akun, reset password dilakukan oleh Super Admin SITERA.</p>
+            <div class="password-help-note">
+                <strong>Langkah selanjutnya</strong>
+                Silakan hubungi Super Admin SITERA untuk meminta password Anda dikembalikan ke password default.
+            </div>
+        </section>
     </main>
 </body>
 </html>

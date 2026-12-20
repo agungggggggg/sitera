@@ -188,4 +188,146 @@
   });
   syncTableOverflow();
   window.addEventListener('resize', syncTableOverflow, { passive: true });
+
+  /* 7. Interactive 2D Donut Charts (sweep animation, hover/tap sync & tooltip) */
+  const pctFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+  const intFormat = new Intl.NumberFormat('id-ID');
+
+  document.querySelectorAll('[data-interactive-donut]').forEach((container) => {
+    const donut = container.querySelector('.cpcl-donut-3d');
+    const center = container.querySelector('.cpcl-donut-center');
+    const tooltip = container.querySelector('.cpcl-donut-tooltip');
+    const legend = container.querySelector('.cpcl-donut-legend');
+    const segments = Array.from(container.querySelectorAll('[data-donut-segment]'));
+    const legendItems = Array.from(container.querySelectorAll('[data-donut-legend]'));
+    const total = Number(container.getAttribute('data-total') || '0');
+    const defaultLabel = container.getAttribute('data-default-label') || 'Total CPCL';
+    const defaultScope = container.getAttribute('data-default-scope') || '';
+
+    if (!donut || !center || segments.length === 0) return;
+
+    const defaultCenterMarkup = () => {
+      const span = center.querySelector('span');
+      const strong = center.querySelector('strong');
+      const small = center.querySelector('small');
+      if (span) span.textContent = defaultLabel;
+      if (strong) strong.textContent = intFormat.format(total);
+      if (small) small.textContent = defaultScope;
+    };
+
+    const setActive = (idx) => {
+      const seg = segments.find((el) => el.getAttribute('data-donut-segment') === String(idx));
+      if (!seg) return;
+
+      const label = seg.getAttribute('data-label') || '';
+      const count = Number(seg.getAttribute('data-count') || '0');
+      const color = seg.getAttribute('data-color') || '#086288';
+      const pct = total > 0 ? pctFormat.format((count / total) * 100) + '%' : '0%';
+
+      donut.classList.add('has-active');
+      legend?.classList.add('has-active');
+      segments.forEach((el) => el.classList.toggle('is-active', el === seg));
+      legendItems.forEach((el) => el.classList.toggle('is-active', el.getAttribute('data-donut-legend') === String(idx)));
+
+      const span = center.querySelector('span');
+      const strong = center.querySelector('strong');
+      const small = center.querySelector('small');
+      if (span) span.textContent = label;
+      if (strong) strong.textContent = intFormat.format(count);
+      if (small) small.textContent = `${pct} dari ${intFormat.format(total)} CPCL`;
+
+      if (tooltip) {
+        tooltip.replaceChildren();
+        const dot = document.createElement('span');
+        dot.className = 'tt-dot';
+        dot.style.background = color;
+        const nameEl = document.createElement('span');
+        nameEl.textContent = label;
+        const valEl = document.createElement('strong');
+        valEl.textContent = intFormat.format(count);
+        const pctEl = document.createElement('span');
+        pctEl.className = 'tt-pct';
+        pctEl.textContent = `(${pct})`;
+        tooltip.append(dot, nameEl, valEl, pctEl);
+        tooltip.hidden = false;
+      }
+    };
+
+    const clearActive = () => {
+      donut.classList.remove('has-active');
+      legend?.classList.remove('has-active');
+      segments.forEach((el) => el.classList.remove('is-active'));
+      legendItems.forEach((el) => el.classList.remove('is-active'));
+      if (tooltip) tooltip.hidden = true;
+      defaultCenterMarkup();
+    };
+
+    // Animated ring sweep on initial load
+    if (!reduceMotion) {
+      const finals = segments.map((el) => ({
+        el,
+        dash: Number(el.getAttribute('data-dash') || '0'),
+        circ: Number(el.getAttribute('data-circumference') || '515.22'),
+        offset: Number(el.getAttribute('data-offset') || '0'),
+      }));
+      finals.forEach(({ el, circ }) => {
+        el.setAttribute('stroke-dasharray', `0 ${circ}`);
+      });
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          finals.forEach(({ el, dash, circ, offset }) => {
+            el.setAttribute('stroke-dasharray', `${dash} ${Math.max(0, circ - dash)}`);
+            el.setAttribute('stroke-dashoffset', String(offset));
+          });
+        });
+      });
+    }
+
+    let pinnedIdx = null;
+
+    segments.forEach((el) => {
+      const idx = el.getAttribute('data-donut-segment');
+      el.addEventListener('pointerenter', () => setActive(idx));
+      el.addEventListener('pointerleave', () => {
+        if (pinnedIdx === null) clearActive();
+        else setActive(pinnedIdx);
+      });
+      el.addEventListener('focus', () => setActive(idx));
+      el.addEventListener('blur', () => {
+        if (pinnedIdx === null) clearActive();
+      });
+      el.addEventListener('click', (event) => {
+        event.stopPropagation();
+        pinnedIdx = pinnedIdx === idx ? null : idx;
+        if (pinnedIdx === null) clearActive();
+        else setActive(pinnedIdx);
+      });
+    });
+
+    legendItems.forEach((el) => {
+      const idx = el.getAttribute('data-donut-legend');
+      el.addEventListener('pointerenter', () => setActive(idx));
+      el.addEventListener('pointerleave', () => {
+        if (pinnedIdx === null) clearActive();
+        else setActive(pinnedIdx);
+      });
+      el.addEventListener('focus', () => setActive(idx));
+      el.addEventListener('blur', () => {
+        if (pinnedIdx === null) clearActive();
+      });
+      el.addEventListener('click', (event) => {
+        event.stopPropagation();
+        pinnedIdx = pinnedIdx === idx ? null : idx;
+        if (pinnedIdx === null) clearActive();
+        else setActive(pinnedIdx);
+      });
+    });
+
+    document.addEventListener('click', () => {
+      if (pinnedIdx !== null) {
+        pinnedIdx = null;
+        clearActive();
+      }
+    });
+  });
 })();

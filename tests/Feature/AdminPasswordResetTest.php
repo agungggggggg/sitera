@@ -16,7 +16,10 @@ class AdminPasswordResetTest extends TestCase
     {
         $this->get('/forgot-password')
             ->assertOk()
-            ->assertSee('Hubungi Super Admin');
+            ->assertSee('PENGATURAN AKUN')
+            ->assertSee('Lupa Password?')
+            ->assertSee('Langkah selanjutnya')
+            ->assertSee('Super Admin SITERA');
     }
 
     public function test_super_admin_can_reset_user_to_configured_default_password(): void

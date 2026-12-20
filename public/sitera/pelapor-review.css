@@ -406,7 +406,24 @@ body.is-scrolled .app-header{
     box-shadow:4px 0 24px rgba(8,52,72,.055);
   }
   .nav-item.active{
-    background:linear-gradient(90deg,#e1f1f8 0%,#edf7fb 100%);
+    background:linear-gradient(90deg,#064d69 0%,#086288 52%,#1882aa 100%);
+    color:#fff;
+    font-weight:700;
+    border-radius:10px;
+    box-shadow:0 8px 20px rgba(8,98,136,.30),0 2px 6px rgba(6,77,105,.18);
+  }
+  .nav-item.active:after{display:none}
+  .nav-item.active .nav-icon,.nav-item.active:hover .nav-icon{color:#fff}
+  .nav-item.active:hover{
+    background:linear-gradient(90deg,#05445e 0%,#07587a 52%,#14779c 100%);
+    color:#fff;
+    transform:translateX(2px);
+    box-shadow:0 10px 24px rgba(8,98,136,.34),0 3px 8px rgba(6,77,105,.22);
+  }
+  .nav-item.active .nav-count{
+    background:rgba(255,255,255,.22);
+    color:#fff;
+    border:1px solid rgba(255,255,255,.35);
   }
 }
 #sitera-progress-bar{
@@ -425,14 +442,31 @@ body.is-scrolled .app-header{
 #sitera-progress-bar.is-active{opacity:1}
 
 .nav-item{
-  transition:background-color .16s ease,color .16s ease,transform .16s ease,box-shadow .16s ease;
+  border-radius:10px;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .18s ease,color .16s ease,transform .18s cubic-bezier(.22,1,.36,1),box-shadow .18s ease;
 }
 .nav-item:hover{
   background:#ecf6fa;
   transform:translateX(3px);
 }
 .nav-item.active{
-  box-shadow:inset 0 0 0 1px #cde4ee,0 3px 10px rgba(8,98,136,.09);
+  background:linear-gradient(90deg,#064d69 0%,#086288 52%,#1882aa 100%);
+  color:#fff;
+  font-weight:700;
+  box-shadow:0 8px 20px rgba(8,98,136,.30),0 2px 6px rgba(6,77,105,.18);
+}
+.nav-item.active:after{display:none}
+.nav-item.active .nav-icon,.nav-item.active:hover .nav-icon{color:#fff}
+.nav-item.active:hover{
+  background:linear-gradient(90deg,#05445e 0%,#07587a 52%,#14779c 100%);
+  color:#fff;
+}
+.nav-item.active .nav-count{
+  background:rgba(255,255,255,.22);
+  color:#fff;
+  border:1px solid rgba(255,255,255,.35);
 }
 .nav-item .nav-icon{transition:color .16s ease,transform .16s ease}
 .nav-item:hover .nav-icon{color:var(--blue);transform:scale(1.08)}
@@ -700,11 +734,180 @@ body.is-scrolled .app-header{
   animation:siteraModalIn .22s cubic-bezier(.22,1,.36,1) both;
 }
 
+/* Enhanced Pelapor Aktivitas Laporan hover & tap animation */
+a.activity-item{
+  text-decoration:none;
+  color:inherit;
+  padding:11px 12px;
+  margin:2px -12px;
+  border-radius:10px;
+  border-top:1px solid #edf2f4;
+  position:relative;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .22s cubic-bezier(.22,1,.36,1),background-color .18s ease,box-shadow .22s ease,border-color .18s ease;
+}
+a.activity-item:first-child{border-top-color:transparent}
+a.activity-item .activity-mark{
+  transition:transform .24s cubic-bezier(.22,1,.36,1),box-shadow .2s ease;
+}
+a.activity-item .activity-copy strong,
+a.activity-item .activity-date{
+  transition:color .18s ease,transform .2s ease;
+}
+a.activity-item:hover{
+  background:linear-gradient(90deg,#edf6fb 0%,#f8fcfe 100%);
+  border-top-color:transparent;
+  box-shadow:inset 3px 0 0 var(--blue),0 8px 20px rgba(8,63,85,.10);
+  transform:translateX(4px) translateY(-1px);
+  z-index:1;
+}
+a.activity-item:hover .activity-mark{
+  transform:scale(1.12) rotate(-4deg);
+  box-shadow:0 6px 14px rgba(8,98,136,.18);
+}
+a.activity-item:hover .activity-copy strong{color:var(--blue)}
+a.activity-item:hover .activity-date{color:var(--blue-deep);font-weight:700}
+a.activity-item:active{
+  transform:translateX(2px) scale(.99);
+  box-shadow:inset 3px 0 0 var(--blue),0 3px 8px rgba(8,63,85,.08);
+}
+
+/* Perbaikan button for TIDAK_SESUAI reports on /laporan */
+.action-link-revise{
+  background:#fff3f1;
+  border:1px solid #f0c7c2;
+  color:#a33128;
+  font-weight:750;
+}
+.action-link-revise:hover{
+  background:#ffe4e0;
+  border-color:#dc968e;
+  color:#85231c;
+  box-shadow:0 6px 14px rgba(175,75,72,.18);
+}
+
+/* Universal tactile button micro-animations (desktop, tablet & mobile) */
+.btn,.action-link,.text-action,.icon-button,.exit-link,.sidebar-toggle,.notif-btn,.notif-modal-close,.sitera-export-close,.sitera-page-link,.sitera-back-top{
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .18s cubic-bezier(.22,1,.36,1),background-color .16s ease,border-color .16s ease,box-shadow .18s ease,color .16s ease;
+}
+.btn:hover{
+  transform:translateY(-2px);
+  box-shadow:0 8px 20px rgba(8,63,85,.14);
+}
+.btn-primary:hover{
+  box-shadow:0 8px 22px rgba(8,98,136,.32);
+}
+.btn:active,.action-link:active,.text-action:active,.icon-button:active,.exit-link:active,.sidebar-toggle:active,.notif-btn:active,.notif-modal-close:active,.sitera-export-close:active,.sitera-page-link:active,.sitera-back-top:active{
+  transform:translateY(0) scale(.95);
+  box-shadow:0 2px 6px rgba(8,52,72,.12);
+}
+.sidebar-toggle:hover,.sitera-page-link:hover:not(.is-disabled):not(.is-active),.notif-btn:hover:not(:disabled){
+  transform:translateY(-2px);
+  box-shadow:0 6px 14px rgba(8,63,85,.12);
+}
+
+/* Clean Interactive 2D Donut Chart */
+.cpcl-donut-wrap{position:relative;z-index:10}
+.cpcl-donut-legend{position:relative;z-index:1}
+.cpcl-donut-3d{
+  position:relative;
+  transition:transform .22s cubic-bezier(.22,1,.36,1);
+}
+.cpcl-donut-3d svg{
+  position:relative;
+  z-index:2;
+  filter:drop-shadow(0 4px 10px rgba(11,59,112,.10));
+  overflow:visible;
+}
+.donut-seg{
+  cursor:pointer;
+  transition:stroke-dasharray .72s cubic-bezier(.22,1,.36,1),stroke-dashoffset .72s cubic-bezier(.22,1,.36,1),stroke-width .2s cubic-bezier(.22,1,.36,1),opacity .2s ease,filter .2s ease;
+  outline:none;
+}
+.cpcl-donut-3d.has-active .donut-seg:not(.is-active){
+  opacity:.36;
+}
+.donut-seg.is-active,
+.donut-seg:focus-visible{
+  stroke-width:31;
+  filter:drop-shadow(0 4px 8px rgba(11,59,112,.22)) brightness(1.06);
+}
+.cpcl-donut-3d .cpcl-donut-center{
+  z-index:3;
+  background:#ffffff;
+  border:1px solid #e3edf5;
+  box-shadow:0 6px 18px rgba(14,50,84,.08);
+  padding:10px;
+  transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease;
+  pointer-events:none;
+}
+.cpcl-donut-3d .cpcl-donut-center span{
+  max-width:112px;
+  white-space:normal;
+  overflow-wrap:break-word;
+  text-align:center;
+  line-height:1.25;
+}
+.cpcl-donut-3d.has-active .cpcl-donut-center{
+  transform:scale(1.02);
+}
+.cpcl-donut-item[data-donut-legend]{
+  cursor:pointer;
+  position:relative;
+  border-radius:9px;
+  padding:8px 10px;
+  margin-inline:-4px;
+  border-bottom:1px solid #edf2f6;
+  transition:transform .18s cubic-bezier(.22,1,.36,1),background-color .16s ease,box-shadow .18s ease,opacity .18s ease;
+}
+.cpcl-donut-item[data-donut-legend]:hover,
+.cpcl-donut-item[data-donut-legend].is-active{
+  background:linear-gradient(90deg,#eaf4fa 0%,#f7fbfd 100%);
+  box-shadow:inset 3px 0 0 var(--seg-color,#086288),0 5px 14px rgba(11,59,112,.09);
+  transform:translateX(4px);
+}
+.cpcl-donut-legend.has-active .cpcl-donut-item[data-donut-legend]:not(.is-active){
+  opacity:.52;
+}
+.cpcl-donut-tooltip[hidden]{display:none!important}
+.cpcl-donut-tooltip{
+  position:absolute;
+  left:50%;
+  top:-14px;
+  transform:translateX(-50%);
+  z-index:30;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:7px 12px;
+  border-radius:10px;
+  background:rgba(15,43,66,.95);
+  color:#fff;
+  font-size:10.5px;
+  font-weight:600;
+  white-space:nowrap;
+  box-shadow:0 12px 26px rgba(8,29,48,.30);
+  pointer-events:none;
+  animation:siteraRise .16s ease both;
+}
+.cpcl-donut-tooltip .tt-dot{
+  width:9px;
+  height:9px;
+  border-radius:3px;
+  flex:none;
+  box-shadow:0 0 0 2px rgba(255,255,255,.35);
+}
+.cpcl-donut-tooltip strong{font-weight:800;color:#fff}
+.cpcl-donut-tooltip span.tt-pct{color:#a9d0ec;font-weight:700}
+
 @media (prefers-reduced-motion:reduce){
-  .page-heading,.metrics-grid .metric,.panel,.notif-dot,.notif-modal:not([hidden]) .notif-modal-card,.sitera-export-modal:not([hidden]) .sitera-export-dialog{
+  .page-heading,.metrics-grid .metric,.panel,.notif-dot,.notif-modal:not([hidden]) .notif-modal-card,.sitera-export-modal:not([hidden]) .sitera-export-dialog,.cpcl-donut-tooltip{
     animation:none!important;
   }
-  .metric,.verifier-kpi-card,.panel,.nav-item,.btn,.dropzone,.complete-track span,.progress-track span,.app-header,.sitera-ux-toast,.sitera-back-top,.action-link,.text-action,#sitera-progress-bar{
+  .metric,.verifier-kpi-card,.panel,.nav-item,.btn,.dropzone,.complete-track span,.progress-track span,.app-header,.sitera-ux-toast,.sitera-back-top,.action-link,.text-action,#sitera-progress-bar,a.activity-item,a.activity-item .activity-mark,.donut-seg,.cpcl-donut-3d,.cpcl-donut-item[data-donut-legend],.cpcl-donut-tooltip,.icon-button,.exit-link,.sidebar-toggle,.notif-btn,.notif-modal-close,.sitera-export-close,.sitera-page-link{
     transition:none!important;
   }
 }

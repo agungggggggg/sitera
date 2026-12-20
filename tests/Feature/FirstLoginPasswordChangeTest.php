@@ -39,8 +39,10 @@ class FirstLoginPasswordChangeTest extends TestCase
         $this->get('/dashboard')->assertRedirect('/password/first-login');
         $this->get('/password/first-login')
             ->assertOk()
-            ->assertSee('Verifikasi & Aktivasi Akun')
-            ->assertSee('Ulangi Email');
+            ->assertSee('PENGATURAN AKUN')
+            ->assertSee('Ubah Password')
+            ->assertSee('Nomor Kontak PIC')
+            ->assertSee('Verifikasi Password');
 
         $this->post('/password/first-login', [
             'name' => 'Petugas Surabaya',
@@ -132,7 +134,41 @@ class FirstLoginPasswordChangeTest extends TestCase
             'password_confirmation' => 'subang@example.test',
         ])->assertSessionHasErrors('password');
 
+        $this->post('/password/first-login', [
+            'name' => 'PIC Subang',
+            'email_confirmation' => 'subang@example.test',
+            'password' => 'pelapor-subang2026',
+            'password_confirmation' => 'pelapor-subang2026',
+        ])->assertSessionHasErrors('password');
+
         $this->assertTrue($reporter->fresh()->must_change_password);
+    }
+
+    public function test_first_login_succeeds_with_four_fields_without_email_confirmation(): void
+    {
+        config(['sitera.default_password' => 'Initial-default-42!']);
+        $reporter = $this->userWithRole('pelapor_daerah', [
+            'email' => 'empat-kolom@example.test',
+            'password' => Hash::make('Initial-default-42!'),
+            'must_change_password' => true,
+            'is_active' => false,
+        ]);
+        $this->post('/login', ['login' => 'empat-kolom@example.test', 'password' => 'Initial-default-42!'])
+            ->assertRedirect('/password/first-login');
+
+        $this->post('/password/first-login', [
+            'name' => 'PIC Empat Kolom',
+            'contact' => '081299998888',
+            'password' => 'Reporter-personal-94!',
+            'password_confirmation' => 'Reporter-personal-94!',
+        ])->assertRedirect('/login')->assertSessionHas('status');
+
+        $reporter->refresh();
+        $this->assertSame('PIC Empat Kolom', $reporter->name);
+        $this->assertSame('081299998888', $reporter->contact);
+        $this->assertFalse($reporter->must_change_password);
+        $this->assertTrue($reporter->is_active);
+        $this->assertTrue(Hash::check('Reporter-personal-94!', $reporter->password));
     }
 
     public function test_first_login_rejects_a_retyped_email_that_does_not_match_the_account(): void

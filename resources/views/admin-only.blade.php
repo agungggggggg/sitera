@@ -30,13 +30,13 @@
         .account-actions .disabled-action{color:#a8b4b9;cursor:not-allowed}
         .account-state{display:inline-flex;padding:5px 8px;border-radius:30px;font-size:9px;font-weight:750;white-space:nowrap}
         .account-state.active{background:#e9f5ed;color:#27764d}.account-state.inactive{background:#f0f3f4;color:#778891}.account-state.pending{background:#fff4e5;color:#9b681d}.account-state.verification{margin-top:5px;background:#fff4e5;color:#9b681d}
-.row-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:nowrap;white-space:nowrap;min-width:max-content}.row-actions form{display:inline-flex;margin:0}.row-actions button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:4px;color:#fff;cursor:pointer;box-shadow:0 1px 2px #173b4921;transition:filter .15s ease,transform .15s ease}.row-actions button:hover{filter:brightness(1.12)}.row-actions button:active{transform:translateY(1px)}.row-actions button:focus-visible{outline:2px solid #173b49;outline-offset:2px}.row-actions svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.row-actions .verify-action{background:#1f7a5a}.row-actions .reset-action{background:#2b4c7e}.row-actions .deactivate-action{background:#c3ce3a;color:#3f4a08}.row-actions .activate-action{background:#c3ce3a;color:#3f4a08}.row-actions .delete-action{background:#b02626}.row-actions .disabled-action{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:4px;background:#eef2f4;color:#93a3ad;font-size:9px;font-weight:700}        .acc-status{display:block;font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;line-height:1.55}.acc-status.active{color:#15803d}.acc-status.inactive{color:#6b7785}.acc-status.pending{color:#b45309}.acc-status.verification{color:#2c5282}.acc-status.verified{color:#9aa7b2}#accounts-table .data-table th{background:#e8edf2;color:#4a5568}#accounts-table .data-table th:last-child{text-align:right}#accounts-table .data-table th:last-child,#accounts-table .data-table td:last-child{padding-right:14px}
+.row-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:nowrap;white-space:nowrap;min-width:max-content}.row-actions form{display:inline-flex;margin:0}.row-actions button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1.5px solid transparent;border-radius:8px;background:#fff;cursor:pointer;box-shadow:0 1px 3px rgba(15,45,62,.06);touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .18s cubic-bezier(.22,1,.36,1),box-shadow .18s ease,background .18s ease,border-color .16s ease}.row-actions button:hover{transform:translateY(-2px)}.row-actions button:active{transform:translateY(0) scale(.94)}.row-actions button:focus-visible{outline:2px solid #086288;outline-offset:2px}.row-actions svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.row-actions .verify-action{background:#fff;border-color:#16945d;color:#128050}.row-actions .verify-action:hover,.row-actions .verify-action:focus-visible{background:linear-gradient(135deg,#ebfbf3 0%,#c6f3dc 100%);box-shadow:0 6px 14px rgba(22,148,93,.22)}.row-actions .reset-action{background:#fff;border-color:#2b63d9;color:#1f54c4}.row-actions .reset-action:hover,.row-actions .reset-action:focus-visible{background:linear-gradient(135deg,#edf4ff 0%,#cce0ff 100%);box-shadow:0 6px 14px rgba(43,99,217,.22)}.row-actions .deactivate-action{background:#fff;border-color:#d17c0e;color:#b86807}.row-actions .deactivate-action:hover,.row-actions .deactivate-action:focus-visible{background:linear-gradient(135deg,#fff8e2 0%,#ffe49e 100%);box-shadow:0 6px 14px rgba(209,124,14,.22)}.row-actions .activate-action{background:#ecfdf5;border-color:#0d9488;border-style:dashed;color:#0f766e}.row-actions .activate-action:hover,.row-actions .activate-action:focus-visible{border-style:solid;background:linear-gradient(135deg,#d8faee 0%,#a7f0d7 100%);box-shadow:0 6px 14px rgba(13,148,136,.24)}.row-actions .delete-action{background:#fff;border-color:#d9264c;color:#c41e42}.row-actions .delete-action:hover,.row-actions .delete-action:focus-visible{background:linear-gradient(135deg,#fff0f3 0%,#ffd2dc 100%);box-shadow:0 6px 14px rgba(217,38,76,.22)}.row-actions .disabled-action{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border:1.5px solid #dce6ec;border-radius:8px;background:#f3f6f8;color:#93a3ad;font-size:10px;font-weight:700}        .acc-status{display:block;font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;line-height:1.55}.acc-status.active{color:#15803d}.acc-status.inactive{color:#6b7785}.acc-status.pending{color:#b45309}.acc-status.verification{color:#2c5282}.acc-status.verified{color:#9aa7b2}#accounts-table .data-table th{background:#e8edf2;color:#4a5568}#accounts-table .data-table th,#accounts-table .data-table td{padding-left:10px;padding-right:10px}#accounts-table .data-table th:last-child{text-align:right}#accounts-table .data-table th:last-child,#accounts-table .data-table td:last-child{padding-right:14px}
         .view-note{margin:0 18px 16px;padding:11px 13px;border:1px solid #e2ebef;border-radius:8px;background:#f8fbfc;color:#7d929b;font-size:9px;line-height:1.55}
         .admin-empty{padding:30px 15px;text-align:center;color:#82969e;font-size:10px}
         .logout-form{display:inline-flex;margin:0}.logout-form .exit-link{cursor:pointer}
         .nav-item{text-decoration:none}
         .table td{vertical-align:middle}
-        @media(max-width:700px){.account-filter{align-items:stretch}.account-filter .search-control,.account-filter .filter-control{width:100%;min-width:0}.account-actions{justify-content:flex-start}.row-actions{gap:8px}.row-actions button{width:44px;height:44px;min-height:44px;padding:0;font-size:10px}.row-actions svg{width:16px;height:16px}}
+        @media(max-width:700px){.account-filter{align-items:stretch}.account-filter .search-control,.account-filter .filter-control{width:100%;min-width:0}.account-actions{justify-content:flex-start}.row-actions{gap:8px}.row-actions button{width:44px;height:44px;min-height:44px;padding:0;font-size:10px;border-radius:10px}.row-actions svg{width:18px;height:18px}}
         @media(max-width:560px){.audit-panel-heading{padding:15px 14px 12px}.audit-filter-form{padding:0 14px 12px}.audit-filter-main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.audit-search{grid-column:1/-1;height:44px}.audit-search input{height:44px;min-height:44px}.audit-select,.audit-reset{height:44px;min-height:44px}.audit-table th,.audit-table td{padding:11px 12px}}
     </style>
 </head>
@@ -114,7 +114,7 @@
                 @php($isReporter = $user->role?->code === 'pelapor_daerah')
                 @php($picPending = $isReporter && (filled($user->contact) || ! $isPending) && ! $user->pic_verified_at)
                 @php($accountStatus = $isPending ? 'Menunggu aktivasi' : ($user->is_active ? 'Aktif' : 'Nonaktif'))
-                @php($statusLabel = $isPending ? 'Menunggu aktivasi' : ($picPending ? 'Verifikasi PIC' : ($user->is_active ? 'Aktif' : 'Nonaktif')))
+                @php($statusLabel = $isPending ? 'Menunggu aktivasi' : ($picPending ? ($user->is_active ? 'Aktif · Perlu Verifikasi PIC' : 'Nonaktif · Perlu Verifikasi PIC') : ($user->is_active ? 'Aktif' : 'Nonaktif')))
                 @php($statusTone = $isPending ? 'pending' : ($picPending ? 'verification' : ($user->is_active ? 'active' : 'inactive')))
                 <tr><td><span class="ticket">AK-{{ str_pad((string) $user->id, 3, '0', STR_PAD_LEFT) }}</span></td><td>{{ $user->role?->name ?? 'Tanpa role' }}</td><td>@if ($isPending)<span class="cell-sub">Belum diaktivasi</span>@else<span class="cell-main">{{ $user->name }}</span>@endif</td><td>@if ($isPending)<span class="cell-sub">Belum diaktivasi</span>@elseif (filled($user->contact))<span class="cell-main">{{ $user->contact }}</span>@else<span class="cell-sub">Tidak diisi</span>@endif</td><td>{{ $user->provinsi ? $user->provinsi.' · '.$user->kabupaten : 'Pusat' }}</td><td><span class="cell-main">{{ $user->email }}</span>@if (filled($user->username))<span class="cell-sub">{{ $user->username }}</span>@endif</td><td><span class="acc-status {{ $statusTone }}">{{ $statusLabel }}</span></td><td><span class="row-actions">
                     @if ($picPending)<form method="post" action="{{ route('admin.users.verify-pic', $user) }}" onsubmit='return confirm({{ Illuminate\Support\Js::from('Verifikasi kontak PIC '.($user->contact ?: 'yang tercatat').' untuk akun ini? Ini tidak mengaktifkan akun atau melewati ganti password.') }})'>@csrf<button class="verify-action" type="submit" title="Verifikasi PIC{{ $user->contact ? ': '.$user->contact : '' }}" aria-label="Verifikasi PIC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>@endif
@@ -148,7 +148,6 @@
     @elseif ($activeView === 'cpcl')
     @php($cpclFormOpen = $errors->hasAny(['no', 'nama_di', 'kewenangan', 'keterangan', 'provinsi', 'kabupaten', 'kecamatan', 'desa', 'kel_tani', 'nama_ketua', 'realisasi', 'luas_ha', 'x', 'y']) || old('nama_di') !== null || old('provinsi') !== null || old('kabupaten') !== null || old('kecamatan') !== null || old('desa') !== null || old('kel_tani') !== null)
     @php($cpclFields = [
-        ['no', 'Nomor', false],
         ['nama_di', 'Nama DI', true],
         ['kewenangan', 'Kewenangan', false],
         ['keterangan', 'Keterangan', false],
@@ -182,10 +181,32 @@
                     <div class="cpcl-entry-grid">
                         @foreach ($cpclFields as [$field, $label, $required])
                             @php($value = old($field))
-                            <div class="cpcl-float-field {{ filled($value) ? 'has-value' : '' }}">
-                                <input id="cpcl-field-{{ $field }}" name="{{ $field }}" value="{{ $value }}" placeholder=" " @if ($required) required @endif @if ($field === 'luas_ha') type="number" min="0" step="0.01" @else type="text" @endif>
-                                <label for="cpcl-field-{{ $field }}">{{ $label }}@if ($required) <span class="required-mark">*</span>@endif</label>
-                            </div>
+                            @if (in_array($field, ['provinsi', 'kabupaten'], true))
+                                @php($listboxId = $field === 'provinsi' ? 'cpcl-province-listbox' : 'cpcl-regency-listbox')
+                                <div class="cpcl-float-field cpcl-combo-field {{ filled($value) ? 'has-value' : '' }}" data-combo="{{ $field }}">
+                                    <input
+                                        id="cpcl-field-{{ $field }}"
+                                        name="{{ $field }}"
+                                        value="{{ $value }}"
+                                        type="text"
+                                        placeholder=" "
+                                        autocomplete="off"
+                                        role="combobox"
+                                        aria-autocomplete="list"
+                                        aria-expanded="false"
+                                        aria-controls="{{ $listboxId }}"
+                                        @if ($required) required @endif
+                                    >
+                                    <label for="cpcl-field-{{ $field }}">{{ $label }}@if ($required) <span class="required-mark">*</span>@endif</label>
+                                    <span class="cpcl-combo-chevron" aria-hidden="true">▾</span>
+                                    <div id="{{ $listboxId }}" class="cpcl-combo-list" role="listbox" hidden></div>
+                                </div>
+                            @else
+                                <div class="cpcl-float-field {{ filled($value) ? 'has-value' : '' }}">
+                                    <input id="cpcl-field-{{ $field }}" name="{{ $field }}" value="{{ $value }}" placeholder=" " @if ($required) required @endif @if ($field === 'luas_ha') type="number" min="0" step="0.01" @else type="text" @endif>
+                                    <label for="cpcl-field-{{ $field }}">{{ $label }}@if ($required) <span class="required-mark">*</span>@endif</label>
+                                </div>
+                            @endif
                         @endforeach
                     </div>
                     <div class="cpcl-entry-footer">
@@ -236,7 +257,7 @@
                                 'y' => $record->y !== null ? (string) $record->y : '-',
                             ])
                             <tr>
-                                <td>{{ $record->no ?? $record->id }}</td>
+                                <td>{{ ($cpclRecords->firstItem() ?? 1) + $loop->index }}</td>
                                 <td><span class="cell-main">{{ $record->nama_di }}</span><span class="cell-sub">CPCL #{{ $record->id }}</span></td>
                                 <td>{{ $record->kewenangan ?: '-' }}</td>
                                 <td>{{ $record->keterangan ?: '-' }}</td>
@@ -248,7 +269,7 @@
                                 <td>
                                     <span class="cpcl-row-actions">
                                         <button type="button" class="cpcl-act-btn cpcl-act-detail" data-cpcl-detail="{{ json_encode($detailPayload, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}">Detail</button>
-                                        <form method="post" action="{{ route('admin.cpcl.destroy', $record) }}" onsubmit='return confirm({{ Illuminate\Support\Js::from("Hapus data CPCL ".$record->nama_di." (".$record->kel_tani.")?") }})'>
+                                        <form method="post" action="{{ route('admin.cpcl.destroy', $record) }}" data-delete-cpcl-form data-cpcl-label="{{ $record->nama_di }} ({{ $record->kel_tani }})">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="cpcl-act-btn cpcl-act-delete">Hapus</button>
@@ -280,6 +301,24 @@
             <div id="cpcl-detail-fields" class="cpcl-detail-grid cpcl-admin-detail-grid"></div>
             <div class="form-actions">
                 <button type="button" id="cpcl-modal-close-btn" class="btn btn-outline btn-sm">Tutup</button>
+            </div>
+        </div>
+    </div>
+    <div id="cpcl-delete-modal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="cpcl-delete-title" hidden>
+        <div class="admin-modal-card account-confirm-card">
+            <div class="account-confirm-top">
+                <button type="button" id="cpcl-delete-back" class="account-confirm-back" aria-label="Kembali" title="Kembali">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12h13m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="account-confirm-body">
+                <p id="cpcl-delete-title">Yakin mau menghapus data CPCL <strong id="cpcl-delete-target">-</strong></p>
+            </div>
+            <div class="account-confirm-actions">
+                <button type="button" id="cpcl-delete-cancel" class="account-confirm-cancel">Batal</button>
+                <button type="button" id="cpcl-delete-confirm" class="account-confirm-submit">Hapus</button>
             </div>
         </div>
     </div>
@@ -436,6 +475,187 @@
     document.querySelectorAll('a[href="#account-create"]').forEach(link => link.addEventListener('click', () => { if (accountCreate) accountCreate.open = true; }));
 })();
 (() => {
+    document.querySelectorAll('.account-filter select').forEach(select => {
+        select.addEventListener('change', () => select.form?.requestSubmit());
+    });
+})();
+(() => {
+    const catalog = @json($regionCatalog);
+    const form = document.getElementById('cpcl-create-form');
+    const provInput = document.getElementById('cpcl-field-provinsi');
+    const provList = document.getElementById('cpcl-province-listbox');
+    const regInput = document.getElementById('cpcl-field-kabupaten');
+    const regList = document.getElementById('cpcl-regency-listbox');
+    if (!form || !provInput || !provList || !regInput || !regList) return;
+
+    const provinces = Object.keys(catalog);
+    const allRegencies = provinces.flatMap(prov => (catalog[prov] || []).map(item => ({
+        value: item.value,
+        label: item.label,
+        province: prov,
+    })));
+
+    const syncFloat = (input) => {
+        input.closest('.cpcl-float-field')?.classList.toggle('has-value', input.value.trim() !== '');
+    };
+
+    const findProvince = (text) => {
+        const key = text.trim().toLowerCase();
+        return provinces.find(p => p.toLowerCase() === key) || null;
+    };
+
+    const findRegency = (text, provName) => {
+        const key = text.trim().toLowerCase();
+        const pool = provName ? (catalog[provName] || []).map(item => ({ ...item, province: provName })) : allRegencies;
+        return pool.find(item => item.value.toLowerCase() === key || item.label.toLowerCase() === key) || null;
+    };
+
+    const wireCombobox = (input, listbox, getItems, onSelect) => {
+        let activeIndex = -1;
+        let currentItems = [];
+
+        const close = () => {
+            listbox.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+            activeIndex = -1;
+        };
+
+        const highlight = (idx) => {
+            const options = Array.from(listbox.querySelectorAll('.cpcl-combo-option'));
+            options.forEach((opt, i) => opt.classList.toggle('is-active', i === idx));
+            activeIndex = idx;
+            options[idx]?.scrollIntoView({ block: 'nearest' });
+        };
+
+        const render = () => {
+            const query = input.value.trim().toLowerCase();
+            currentItems = getItems(query).slice(0, 80);
+            listbox.replaceChildren();
+            activeIndex = -1;
+
+            if (currentItems.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'cpcl-combo-empty';
+                empty.textContent = 'Tidak ada wilayah yang cocok.';
+                listbox.appendChild(empty);
+            } else {
+                currentItems.forEach((item, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'cpcl-combo-option';
+                    btn.setAttribute('role', 'option');
+                    const main = document.createElement('strong');
+                    main.textContent = item.label;
+                    btn.appendChild(main);
+                    if (item.sub) {
+                        const sub = document.createElement('small');
+                        sub.textContent = item.sub;
+                        btn.appendChild(sub);
+                    }
+                    btn.addEventListener('mousedown', (event) => {
+                        event.preventDefault();
+                        onSelect(item);
+                        close();
+                    });
+                    btn.addEventListener('mouseenter', () => highlight(idx));
+                    listbox.appendChild(btn);
+                });
+            }
+            listbox.hidden = false;
+            input.setAttribute('aria-expanded', 'true');
+        };
+
+        input.addEventListener('focus', render);
+        input.addEventListener('input', () => {
+            input.setCustomValidity('');
+            syncFloat(input);
+            render();
+        });
+        input.addEventListener('keydown', (event) => {
+            if (event.key === 'ArrowDown') {
+                event.preventDefault();
+                if (listbox.hidden) render();
+                else if (currentItems.length) highlight((activeIndex + 1) % currentItems.length);
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault();
+                if (!listbox.hidden && currentItems.length) highlight((activeIndex - 1 + currentItems.length) % currentItems.length);
+            } else if (event.key === 'Enter' && !listbox.hidden && activeIndex >= 0 && currentItems[activeIndex]) {
+                event.preventDefault();
+                onSelect(currentItems[activeIndex]);
+                close();
+            } else if (event.key === 'Escape') {
+                close();
+            }
+        });
+        input.addEventListener('blur', () => {
+            window.setTimeout(close, 120);
+        });
+    };
+
+    wireCombobox(
+        provInput,
+        provList,
+        (query) => provinces
+            .filter(p => !query || p.toLowerCase().includes(query))
+            .map(p => ({ value: p, label: p })),
+        (item) => {
+            const changed = provInput.value !== item.value;
+            provInput.value = item.value;
+            provInput.setCustomValidity('');
+            syncFloat(provInput);
+            if (changed && !findRegency(regInput.value, item.value)) {
+                regInput.value = '';
+                regInput.setCustomValidity('');
+                syncFloat(regInput);
+            }
+        }
+    );
+
+    wireCombobox(
+        regInput,
+        regList,
+        (query) => {
+            const matchedProv = findProvince(provInput.value);
+            const pool = matchedProv
+                ? (catalog[matchedProv] || []).map(item => ({ value: item.value, label: item.label, province: matchedProv, sub: '' }))
+                : allRegencies.map(item => ({ value: item.value, label: item.label, province: item.province, sub: item.province }));
+            return pool.filter(item => !query || item.label.toLowerCase().includes(query) || item.value.toLowerCase().includes(query) || item.province.toLowerCase().includes(query));
+        },
+        (item) => {
+            regInput.value = item.value;
+            regInput.setCustomValidity('');
+            syncFloat(regInput);
+            if (!findProvince(provInput.value) && item.province) {
+                provInput.value = item.province;
+                provInput.setCustomValidity('');
+                syncFloat(provInput);
+            }
+        }
+    );
+
+    form.addEventListener('submit', (event) => {
+        const matchedProv = findProvince(provInput.value);
+        if (!matchedProv) {
+            event.preventDefault();
+            provInput.setCustomValidity('Pilih provinsi dari daftar yang tersedia.');
+            provInput.reportValidity();
+            return;
+        }
+        provInput.value = matchedProv;
+        provInput.setCustomValidity('');
+
+        const matchedReg = findRegency(regInput.value, matchedProv);
+        if (!matchedReg) {
+            event.preventDefault();
+            regInput.setCustomValidity('Pilih kabupaten/kota dari daftar provinsi ' + matchedProv + '.');
+            regInput.reportValidity();
+            return;
+        }
+        regInput.value = matchedReg.value;
+        regInput.setCustomValidity('');
+    });
+})();
+(() => {
     const toggleBtn = document.getElementById('cpcl-toggle-form');
     const cancelBtn = document.getElementById('cpcl-cancel-form');
     const panel = document.getElementById('cpcl-create-panel');
@@ -577,6 +797,50 @@
         });
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape' && !deleteModal.hidden) closeDeleteModal();
+        });
+    }
+
+    const cpclDeleteModal = document.getElementById('cpcl-delete-modal');
+    const cpclDeleteTarget = document.getElementById('cpcl-delete-target');
+    const cpclDeleteBackBtn = document.getElementById('cpcl-delete-back');
+    const cpclDeleteCancelBtn = document.getElementById('cpcl-delete-cancel');
+    const cpclDeleteConfirmBtn = document.getElementById('cpcl-delete-confirm');
+    let pendingCpclDeleteForm = null;
+    let lastCpclDeleteTrigger = null;
+
+    const closeCpclDeleteModal = () => {
+        if (!cpclDeleteModal || cpclDeleteModal.hidden) return;
+        cpclDeleteModal.hidden = true;
+        pendingCpclDeleteForm = null;
+        if (cpclDeleteConfirmBtn) cpclDeleteConfirmBtn.disabled = false;
+        lastCpclDeleteTrigger?.focus();
+        lastCpclDeleteTrigger = null;
+    };
+
+    if (cpclDeleteModal && cpclDeleteTarget) {
+        document.querySelectorAll('[data-delete-cpcl-form]').forEach(form => {
+            form.addEventListener('submit', (event) => {
+                event.preventDefault();
+                pendingCpclDeleteForm = form;
+                lastCpclDeleteTrigger = form.querySelector('button[type="submit"]');
+                cpclDeleteTarget.textContent = (form.getAttribute('data-cpcl-label') || 'data CPCL ini') + '?';
+                cpclDeleteModal.hidden = false;
+                cpclDeleteCancelBtn?.focus();
+            });
+        });
+
+        cpclDeleteBackBtn?.addEventListener('click', closeCpclDeleteModal);
+        cpclDeleteCancelBtn?.addEventListener('click', closeCpclDeleteModal);
+        cpclDeleteModal.addEventListener('click', (event) => {
+            if (event.target === cpclDeleteModal) closeCpclDeleteModal();
+        });
+        cpclDeleteConfirmBtn?.addEventListener('click', () => {
+            if (!pendingCpclDeleteForm) return;
+            cpclDeleteConfirmBtn.disabled = true;
+            pendingCpclDeleteForm.submit();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !cpclDeleteModal.hidden) closeCpclDeleteModal();
         });
     }
 })();

@@ -203,12 +203,19 @@ class LoginUiRedesignTest extends TestCase
             'password' => Hash::make('correct-pass-123'),
         ]);
 
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < 4; $i++) {
             $this->from('/login')->post('/login', [
                 'login' => 'target_user',
                 'password' => 'wrong-pass',
             ])->assertSessionHasErrors();
         }
+
+        $fifthAttempt = $this->from('/login')->post('/login', [
+            'login' => 'target_user',
+            'password' => 'wrong-pass',
+        ]);
+        $fifthAttempt->assertSessionHasErrors('login');
+        $this->assertStringContainsString('menit', session('errors')->first('login'));
 
         $sixthAttempt = $this->from('/login')->post('/login', [
             'login' => 'target_user',

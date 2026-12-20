@@ -36,7 +36,9 @@ class LoginController extends Controller
 
         $throttleKey = Str::transliterate(Str::lower($identifier).'|'.$request->ip());
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
-            return back()->withErrors([$errorField => 'Terlalu banyak percobaan login. Coba lagi beberapa saat.'])
+            $minutes = max(1, (int) ceil(RateLimiter::availableIn($throttleKey) / 60));
+
+            return back()->withErrors([$errorField => 'Terlalu banyak percobaan login. Akun terkunci sementara selama '.$minutes.' menit. Coba lagi nanti.'])
                 ->onlyInput($errorField);
         }
 
@@ -54,17 +56,40 @@ class LoginController extends Controller
             RateLimiter::hit($throttleKey, 900);
             app(AuditLogger::class)->log(null, 'auth.login', 'failure');
 
+            if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
+                $minutes = max(1, (int) ceil(RateLimiter::availableIn($throttleKey) / 60));
+
+                return back()->withErrors([$errorField => 'Terlalu banyak percobaan login gagal (5 kali). Akun terkunci sementara selama '.$minutes.' menit. Coba lagi nanti.'])
+                    ->onlyInput($errorField);
+            }
+
             return back()->withErrors([$errorField => 'Username/email atau password tidak dapat digunakan.'])
                 ->onlyInput($errorField);
         }
 
         RateLimiter::clear($throttleKey);
+        $previousUser = $request->user();
+        $switchedAccount = $previousUser !== null && $previousUser->id !== $user->id;
+        if ($previousUser !== null) {
+            if ($switchedAccount) {
+                app(AuditLogger::class)->log($previousUser, 'auth.logout', 'success', 'user', $previousUser->id);
+            }
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
+        $request->session()->regenerateToken();
         app(AuditLogger::class)->log($user, 'auth.login', 'success', 'user', $user->id);
 
-        return $user->must_change_password
-            ? redirect()->route('password.first-login')
+        if ($user->must_change_password) {
+            return redirect()->route('password.first-login');
+        }
+
+        return $switchedAccount
+            ? redirect('/dashboard')
             : redirect()->intended('/dashboard');
     }
 

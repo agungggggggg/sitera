@@ -28,26 +28,33 @@ class FirstPasswordChangeController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'contact' => ['nullable', 'string', 'max:50'],
-            'email_confirmation' => ['required', 'string', 'email', 'max:255'],
+            'email_confirmation' => ['nullable', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:10', 'confirmed', 'max:255'],
         ]);
 
-        if (mb_strtolower(trim($validated['email_confirmation'])) !== mb_strtolower((string) $user->email)) {
+        if ($request->filled('email_confirmation')
+            && mb_strtolower(trim((string) $validated['email_confirmation'])) !== mb_strtolower((string) $user->email)) {
             throw ValidationException::withMessages([
                 'email_confirmation' => 'Email yang diketik ulang tidak cocok dengan email akun ini.',
             ]);
         }
 
         $normalizedPassword = mb_strtolower(trim($validated['password']));
-        $forbiddenValues = array_filter([
+        $emailLocal = $user->email && str_contains((string) $user->email, '@')
+            ? mb_strtolower(trim(explode('@', (string) $user->email, 2)[0]))
+            : null;
+        $forbiddenValues = array_unique(array_filter([
             $user->username ? mb_strtolower(trim((string) $user->username)) : null,
             $user->email ? mb_strtolower(trim((string) $user->email)) : null,
+            $emailLocal,
             $user->kabupaten ? mb_strtolower(trim((string) $user->kabupaten)) : null,
-        ]);
-        if (in_array($normalizedPassword, $forbiddenValues, true)) {
-            throw ValidationException::withMessages([
-                'password' => 'Password baru tidak boleh sama dengan username, email, atau nama kabupaten.',
-            ]);
+        ]));
+        foreach ($forbiddenValues as $forbidden) {
+            if ($normalizedPassword === $forbidden || (mb_strlen($forbidden) >= 3 && str_contains($normalizedPassword, $forbidden))) {
+                throw ValidationException::withMessages([
+                    'password' => 'Password baru tidak boleh sama dengan atau mengandung username, email, atau nama kabupaten.',
+                ]);
+            }
         }
 
         if (Hash::check($validated['password'], $user->password)) {
@@ -66,6 +73,7 @@ class FirstPasswordChangeController extends Controller
                 'password' => Hash::make($validated['password']),
                 'must_change_password' => false,
                 'is_active' => true,
+                'remember_token' => null,
             ])->save();
         });
 

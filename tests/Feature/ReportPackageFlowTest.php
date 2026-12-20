@@ -105,6 +105,16 @@ class ReportPackageFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Perbaiki &amp; Kirim Revisi', false);
 
+        $this->actingAs($reporter)->get(route('reports.index'))
+            ->assertOk()
+            ->assertSee('Perbaikan')
+            ->assertSee(route('reports.package.revise', $report), false);
+
+        $this->actingAs($reporter)->get(route('reports.create'))
+            ->assertOk()
+            ->assertSee('Laporan dibuat')
+            ->assertDontSee('Paket dibuat');
+
         $this->actingAs($reporter)->get(route('reports.package.revise', $report))
             ->assertOk()
             ->assertSee('Perbaiki berkas LPJ.');
@@ -164,10 +174,12 @@ class ReportPackageFlowTest extends TestCase
             'dokumentasi' => UploadedFile::fake()->createWithContent('fake.pptx', "%PDF-1.4\nrenamed"),
         ])->assertSessionHasErrors(['bast', 'dokumentasi']);
 
-        $this->actingAs($reporter)->post(route('reports.package.store', $cpcl), [
+        $oversizeResponse = $this->actingAs($reporter)->post(route('reports.package.store', $cpcl), [
             '_action' => 'draft',
             'dokumentasi' => UploadedFile::fake()->createWithContent('too-big.pptx', str_repeat('A', 25_000_001)),
         ])->assertSessionHasErrors('dokumentasi');
+        $this->assertStringContainsString('25 MB', session('errors')->first('dokumentasi'));
+        $this->assertStringNotContainsString('byte', strtolower(session('errors')->first('dokumentasi')));
 
         $this->assertDatabaseCount('reports', 0);
     }

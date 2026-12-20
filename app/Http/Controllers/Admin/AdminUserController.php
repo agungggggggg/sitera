@@ -41,7 +41,15 @@ class AdminUserController extends Controller
 
         app(AuditLogger::class)->log($request->user(), 'user.pic_verified', 'success', 'user', $user->id);
 
-        return redirect('/admin-only?view=accounts')->with('status', 'PIC akun '.($user->username ?: $user->email).' berhasil diverifikasi. Status aktivasi password tidak berubah.');
+        $accountLabel = $user->username ?: $user->email;
+        $picName = filled($user->name) && trim((string) $user->name) !== self::PENDING_NAME
+            ? trim((string) $user->name)
+            : null;
+        $statusMessage = $picName !== null
+            ? 'PIC '.$picName.' (akun '.$accountLabel.') berhasil diverifikasi. Status aktivasi password tidak berubah.'
+            : 'PIC akun '.$accountLabel.' berhasil diverifikasi. Status aktivasi password tidak berubah.';
+
+        return redirect('/admin-only?view=accounts')->with('status', $statusMessage);
     }
 
     public function destroy(Request $request, User $user): RedirectResponse
