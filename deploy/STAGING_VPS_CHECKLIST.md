@@ -1,16 +1,23 @@
-# Checklist Setup VPS Staging — SITERA
+# Checklist Setup VPS Staging Sementara — SITERA (Azure for Students)
 
-Panduan ringkas deployment staging menggunakan kredit **DigitalOcean** dari **GitHub Student Developer Pack** (kredit gratis \$200 / 1 tahun) + domain gratis (`.me` / `.tech` / `.live`) + SSL **Let's Encrypt**.
+Panduan ringkas deployment staging dan pemakaian sementara menggunakan kredit **Microsoft Azure for Students** dari **GitHub Student Developer Pack** (kredit gratis \$100 / 12 bulan tanpa kartu kredit) + domain gratis (`.me` / `.live` / `.app`) + SSL **Let's Encrypt**.
 
-> **Catatan:** File prototype `public/sitera/*.html` tetap dipertahankan di repository agar test `tests/js/mobile-shell.test.cjs` tetap hijau, tetapi **diblokir otomatis (HTTP 404)** oleh `deploy/nginx-sitera.conf` pada environment staging/produksi.
+> **Catatan:** Server Azure ini digunakan untuk **testing, demo, dan pemakaian sementara**. Apabila Kementerian Pertanian RI sudah menetapkan VPS produksi berbayar, seluruh aplikasi, database, dan berkas laporan dapat dimigrasikan dengan bersih tanpa *vendor lock-in* (lihat Bagian 7).
+>
+> **Catatan keamanan:** File prototype `public/sitera/*.html` tetap dipertahankan di repository agar test `tests/js/mobile-shell.test.cjs` tetap hijau, tetapi **diblokir otomatis (HTTP 404)** oleh `deploy/nginx-sitera.conf` pada environment staging/produksi.
 
-## 1. Provisioning VPS & Domain
-1. Buat **Droplet** DigitalOcean:
-   - OS: **Ubuntu 24.04 LTS**
-   - Spec: **2 vCPU / 2–4 GB RAM** (cukup untuk staging + uji beban ringan)
-   - Region: **Singapore (`sgp1`)** (latensi terendah ke Indonesia)
-   - Autentikasi: **SSH Key** (hindari login password root)
-2. Arahkan DNS **A record** domain staging (mis. `staging.sitera-uji.me`) ke IP publik Droplet.
+## 1. Provisioning VM Azure for Students & Domain
+1. Buat **Virtual Machine** di Azure Portal (subscription **Azure for Students**):
+   - Image / OS: **Ubuntu Server 24.04 LTS (x64)**
+   - Size (pilih sesuai kebutuhan uji):
+     - **`Standard_B1ms`** (1 vCPU / 2 GB RAM, estimasi ~\$16/bulan sebelum Auto-Shutdown; ~\$10–13/bulan jika dimatikan malam hari) — **pilihan paling hemat & optimal** untuk staging harian, dengan opsi *resize* ke `Standard_B2s` saat demo besar.
+     - **`Standard_B2s`** (2 vCPU / 4 GB RAM, estimasi ~\$35/bulan) — gunakan bila perlu pengujian multi-user padat atau ekspor Excel besar bersamaan.
+   - Disk: **30–64 GB Standard SSD (LRS)**
+   - Region: **Indonesia Central (Jakarta)** atau **Southeast Asia (Singapore)** (latensi terendah ke Indonesia)
+   - Autentikasi: **SSH public key** (hindari login password)
+   - **Networking (NSG Inbound Rules):** buka hanya port **22 (SSH)**, **80 (HTTP)**, dan **443 (HTTPS)** (jangan buka port 3306/MariaDB ke publik).
+   - **Hemat kredit:** aktifkan fitur **Auto-Shutdown** (mis. pukul 23:00 WIB saat tidak ada pengujian), serta atur **Boot Diagnostics = Disable** dan **Backup = Disable** saat membuat VM agar tidak ada biaya tambahan di luar compute & disk.
+2. Arahkan DNS **A record** domain staging (mis. `staging.sitera-uji.me` dari Namecheap/Name.com paket GitHub Student) ke **Public IP** VM Azure.
 
 ## 2. Install Stack (Nginx, PHP 8.3, MariaDB, Composer)
 ```bash
@@ -23,6 +30,15 @@ Salin konfigurasi PHP khusus SITERA:
 ```bash
 sudo cp /var/www/sitera/deploy/php-sitera.ini /etc/php/8.3/fpm/conf.d/99-sitera.ini
 sudo systemctl reload php8.3-fpm
+```
+
+Opsional (disarankan jika memakai `Standard_B1ms` 2 GB RAM) — tambahkan **2 GB Swap** agar ekspor Excel / Composer tidak terkena *out-of-memory*:
+```bash
+sudo fallocate -l 2G /swapfile
+sudo chmod 600 /swapfile
+sudo mkswap /swapfile
+sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 ```
 
 ## 3. Database MariaDB
@@ -66,11 +82,15 @@ SESSION_DRIVER=database
 SESSION_LIFETIME=30
 SESSION_SECURE_COOKIE=true
 SITERA_DEFAULT_PASSWORD=GANTI_PASSWORD_DEFAULT_AMAN
+SITERA_SUPPORT_CONTACT=0812-XXXX-XXXX
+# TRUSTED_PROXIES= # Biarkan kosong untuk Nginx langsung; isi IP proxy jika memakai Cloudflare/LB
 ```
 
-Jalankan migrasi & optimasi:
+Jalankan migrasi, seeder role, pembuatan Super Admin pertama, & optimasi:
 ```bash
 php artisan migrate --force
+php artisan db:seed --force
+php artisan sitera:create-admin
 php artisan storage:link
 php artisan config:cache
 php artisan route:cache
@@ -78,6 +98,7 @@ php artisan view:cache
 sudo chown -R www-data:www-data storage bootstrap/cache
 sudo chmod -R ug+rwx storage bootstrap/cache
 ```
+> `db:seed --force` mengisi 4 role standar SITERA (`pelapor_daerah`, `verifikator_pusat`, `pimpinan_kementan`, `super_admin`), sedangkan `sitera:create-admin` membuat akun **Super Admin pertama** secara interaktif (password diminta tersembunyi tanpa pernah disimpan di repository).
 
 ## 5. Konfigurasi Nginx + HTTPS (Certbot)
 ```bash
@@ -99,3 +120,20 @@ sudo certbot --nginx -d staging.sitera-uji.me
    15 2 * * * tar -czf /var/backups/sitera/storage-$(date +\%F).tar.gz -C /var/www/sitera/storage app
    ```
    (Lakukan minimal 1× simulasi restore sebelum go-live.)
+
+## 7. Migrasi ke VPS Produksi Berbayar Kementan
+Karena SITERA berjalan di stack standar (Nginx + PHP 8.3 + MariaDB + Laravel) tanpa layanan *proprietary* Azure, pemindahan ke VPS berbayar pilihan Kementan nantinya cukup 5 langkah:
+1. **Export data dari VM Azure lama:**
+   ```bash
+   mysqldump -u sitera_app -p'GANTI_PASSWORD_KUAT' sitera | gzip > /tmp/sitera-final.sql.gz
+   tar -czf /tmp/sitera-storage.tar.gz -C /var/www/sitera/storage app
+   ```
+2. **Siapkan VPS produksi baru** (Ubuntu 24.04 LTS + jalankan Bagian 2–3 di atas), lalu salin `/tmp/sitera-final.sql.gz`, `/tmp/sitera-storage.tar.gz`, dan file `.env` (sesuaikan `APP_ENV=production`, `APP_URL`, dan kredensial DB).
+3. **Deploy kode dari Git:** `git clone https://github.com/agungggggggg/sitera.git /var/www/sitera`, lalu `composer install --no-dev --optimize-autoloader`.
+4. **Restore database & berkas laporan:**
+   ```bash
+   gunzip -c /tmp/sitera-final.sql.gz | mysql -u sitera_app -p'PASSWORD_PROD' sitera
+   tar -xzf /tmp/sitera-storage.tar.gz -C /var/www/sitera/storage
+   php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache
+   ```
+5. **Terapkan Nginx + SSL & arahkan DNS domain resmi Kementan** (Bagian 5), lakukan smoke test (Bagian 6), lalu matikan/hapus VM Azure sementara setelah verifikasi selesai.

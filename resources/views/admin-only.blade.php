@@ -1153,5 +1153,6 @@
 <script src="{{ asset('sitera/sidebar.js') }}"></script>
 <script src="{{ asset('sitera/ux-enhance.js') }}" defer></script>
 <script src="{{ asset('sitera/filter-controls.js') }}"></script>
+@include('partials.customer-help')
 </body>
 </html>

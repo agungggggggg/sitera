@@ -14,7 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 #[Fillable(['name', 'username', 'email', 'contact', 'password', 'role_id', 'provinsi', 'kabupaten', 'is_active', 'must_change_password', 'pic_verified_at', 'pic_verified_by'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'active_session_id'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */

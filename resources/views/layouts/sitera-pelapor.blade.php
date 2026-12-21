@@ -51,6 +51,7 @@
     <script src="{{ asset('sitera/ux-enhance.js') }}" defer></script>
     @stack('scripts')
 <script src="{{ asset('sitera/filter-controls.js') }}"></script>
+@include('partials.customer-help')
 </body>
 </html>
      

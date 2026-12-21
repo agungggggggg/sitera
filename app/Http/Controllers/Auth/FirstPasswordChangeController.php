@@ -73,6 +73,7 @@ class FirstPasswordChangeController extends Controller
                 'password' => Hash::make($validated['password']),
                 'must_change_password' => false,
                 'is_active' => true,
+                'active_session_id' => null,
                 'remember_token' => null,
             ])->save();
         });

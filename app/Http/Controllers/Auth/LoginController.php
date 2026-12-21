@@ -81,6 +81,9 @@ class LoginController extends Controller
         $previousUser = $request->user();
         $switchedAccount = $previousUser !== null && $previousUser->id !== $user->id;
         if ($previousUser !== null) {
+            if ($previousUser->active_session_id === $request->session()->get('sitera_session_id')) {
+                $previousUser->forceFill(['active_session_id' => null])->save();
+            }
             if ($switchedAccount) {
                 app(AuditLogger::class)->log($previousUser, 'auth.logout', 'success', 'user', $previousUser->id);
             }
@@ -89,9 +92,13 @@ class LoginController extends Controller
             $request->session()->regenerateToken();
         }
 
+        $user->forceFill(['remember_token' => null])->save();
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
         $request->session()->regenerateToken();
+        $sessionToken = Str::random(40);
+        $request->session()->put('sitera_session_id', $sessionToken);
+        $user->forceFill(['active_session_id' => $sessionToken])->save();
         app(AuditLogger::class)->log($user, 'auth.login', 'success', 'user', $user->id);
 
         if ($user->must_change_password) {
@@ -105,7 +112,11 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
-        app(AuditLogger::class)->log($request->user(), 'auth.logout', 'success', 'user', $request->user()->id);
+        $user = $request->user();
+        app(AuditLogger::class)->log($user, 'auth.logout', 'success', 'user', $user->id);
+        if ($user->active_session_id === $request->session()->get('sitera_session_id')) {
+            $user->forceFill(['active_session_id' => null])->save();
+        }
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

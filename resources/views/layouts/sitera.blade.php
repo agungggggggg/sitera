@@ -59,5 +59,6 @@
 </div>
 <script src="{{ asset('sitera/sidebar.js') }}"></script>
 @stack('scripts')
+@include('partials.customer-help')
 </body>
 </html>

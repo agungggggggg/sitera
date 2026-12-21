@@ -297,6 +297,16 @@
                 });
                 if (response.status === 401 || response.status === 403) {
                     stopPolling();
+                    if (response.status === 401) {
+                        try {
+                            const errData = await response.json();
+                            if (errData?.session_replaced && errData?.redirect_url) {
+                                window.location.assign(errData.redirect_url);
+                            }
+                        } catch (_) {
+                            // Ignore non-JSON error bodies.
+                        }
+                    }
                     return;
                 }
                 if (!response.ok) return;

@@ -186,6 +186,7 @@
         </section>
     </main>
     <script src="{{ asset('sitera/sidebar.js') }}"></script>
+    @include('partials.customer-help')
 </body>
 
 </html>

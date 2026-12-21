@@ -100,5 +100,6 @@
 </main>
 <script src="{{ asset('sitera/sidebar.js') }}"></script>
 <script src="{{ asset('sitera/ux-enhance.js') }}" defer></script>
+@include('partials.customer-help')
 </body>
 </html>

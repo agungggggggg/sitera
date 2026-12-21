@@ -55,6 +55,10 @@
           <div class="form-message form-message--success" role="status">
             {{ session('status') }}
           </div>
+        @elseif (request()->query('reason') === 'session_replaced')
+          <div class="form-message form-message--error" role="alert">
+            Sesi Anda telah berakhir karena akun ini masuk di perangkat atau browser lain.
+          </div>
         @endif
 
         <label class="text-wrapper-3" for="login">Username atau Email Pegawai</label>
@@ -86,6 +90,14 @@
     </div>
   </main>
 
+  <button class="help-fab" id="customer-help-trigger" type="button" aria-label="Pusat Bantuan — Kontak Pelapor" aria-haspopup="dialog" aria-controls="customer-help-modal" title="Pusat Bantuan">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5"/>
+      <path d="M9.4 9.2a2.7 2.7 0 0 1 5.1.9c0 1.8-2.5 2.4-2.5 4"/>
+      <circle cx="12" cy="17.2" r="0.9" fill="currentColor" stroke="none"/>
+    </svg>
+  </button>
+
   <div class="forgot-modal-overlay" id="forgot-password-modal" role="dialog" aria-modal="true" aria-labelledby="forgot-modal-title" hidden>
     <section class="forgot-modal-card">
       <button class="modal-return-btn" id="forgot-modal-close" type="button" aria-label="Kembali ke login">
@@ -97,6 +109,21 @@
       <div class="forgot-modal-note">
         <strong>Langkah selanjutnya</strong>
         Silakan hubungi Super Admin SITERA untuk meminta password Anda dikembalikan ke password default.
+      </div>
+    </section>
+  </div>
+
+  <div class="forgot-modal-overlay" id="customer-help-modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" hidden>
+    <section class="forgot-modal-card">
+      <button class="modal-return-btn" id="help-modal-close" type="button" aria-label="Kembali ke login">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+      </button>
+      <span class="forgot-modal-kicker">PUSAT BANTUAN</span>
+      <h2 id="help-modal-title">Kontak Pelapor</h2>
+      <p class="forgot-modal-intro">Jika ada kendala pada sistem website SITERA, Anda dapat menghubungi Super Admin SITERA pada nomor berikut: <span class="help-contact-number">{{ config('sitera.support_contact', '0812-XXXX-XXXX') }}</span></p>
+      <div class="forgot-modal-note">
+        <strong>Langkah selanjutnya</strong>
+        Silakan hubungi Super Admin SITERA untuk melaporkan kendala Anda saat mengoperasikan website SITERA.
       </div>
     </section>
   </div>
@@ -123,38 +150,77 @@
       }
 
       const mainScene = document.querySelector('.LOGI-nin');
-      const forgotLink = document.getElementById('forgot-password');
-      const forgotModal = document.getElementById('forgot-password-modal');
-      const forgotClose = document.getElementById('forgot-modal-close');
-      if (!mainScene || !forgotLink || !forgotModal || !forgotClose) return;
+      const helpFab = document.getElementById('customer-help-trigger');
+      if (!mainScene) return;
 
-      const openModal = () => {
-        forgotModal.hidden = false;
-        mainScene.classList.add('is-modal-open');
-        mainScene.setAttribute('aria-hidden', 'true');
-        forgotClose.focus();
+      let activeModal = null;
+
+      const setBackdropBlurred = (blurred) => {
+        mainScene.classList.toggle('is-modal-open', blurred);
+        if (blurred) {
+          mainScene.setAttribute('aria-hidden', 'true');
+        } else {
+          mainScene.removeAttribute('aria-hidden');
+        }
+        if (helpFab) {
+          helpFab.classList.toggle('is-modal-open', blurred);
+          if (blurred) {
+            helpFab.setAttribute('aria-hidden', 'true');
+          } else {
+            helpFab.removeAttribute('aria-hidden');
+          }
+        }
       };
 
-      const closeModal = () => {
-        forgotModal.hidden = true;
-        mainScene.classList.remove('is-modal-open');
-        mainScene.removeAttribute('aria-hidden');
-        forgotLink.focus();
+      const closeActiveModal = (restoreFocus = true) => {
+        if (!activeModal) return;
+        const { modal, trigger } = activeModal;
+        modal.hidden = true;
+        activeModal = null;
+        setBackdropBlurred(false);
+        if (restoreFocus && trigger) trigger.focus();
       };
 
-      forgotLink.addEventListener('click', (event) => {
-        event.preventDefault();
-        openModal();
+      const wireModal = ({ trigger, modal, closeBtn, interceptLink = false }) => {
+        if (!trigger || !modal || !closeBtn) return;
+
+        const open = () => {
+          if (activeModal && activeModal.modal !== modal) {
+            activeModal.modal.hidden = true;
+          }
+          modal.hidden = false;
+          activeModal = { modal, trigger };
+          setBackdropBlurred(true);
+          closeBtn.focus();
+        };
+
+        trigger.addEventListener('click', (event) => {
+          if (interceptLink) event.preventDefault();
+          open();
+        });
+
+        closeBtn.addEventListener('click', () => closeActiveModal(true));
+
+        modal.addEventListener('click', (event) => {
+          if (event.target === modal) closeActiveModal(true);
+        });
+      };
+
+      wireModal({
+        trigger: document.getElementById('forgot-password'),
+        modal: document.getElementById('forgot-password-modal'),
+        closeBtn: document.getElementById('forgot-modal-close'),
+        interceptLink: true,
       });
 
-      forgotClose.addEventListener('click', closeModal);
-
-      forgotModal.addEventListener('click', (event) => {
-        if (event.target === forgotModal) closeModal();
+      wireModal({
+        trigger: helpFab,
+        modal: document.getElementById('customer-help-modal'),
+        closeBtn: document.getElementById('help-modal-close'),
       });
 
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape' && !forgotModal.hidden) closeModal();
+        if (event.key === 'Escape' && activeModal) closeActiveModal(true);
       });
     })();
   </script>

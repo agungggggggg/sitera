@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -38,7 +39,13 @@ class AdminPasswordResetController extends Controller
             'password' => Hash::make($defaultPassword),
             'is_active' => false,
             'must_change_password' => true,
+            'active_session_id' => null,
+            'remember_token' => null,
         ])->save();
+
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        }
 
         app(AuditLogger::class)->log(request()->user(), 'user.password_reset', 'success', 'user', $user->id);
 

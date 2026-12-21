@@ -16,6 +16,24 @@ class EnsureUserIsActive
             return $next($request);
         }
 
+        if ($user->active_session_id !== null && $user->active_session_id !== $request->session()->get('sitera_session_id')) {
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            $message = 'Sesi Anda telah berakhir karena akun ini masuk di perangkat atau browser lain.';
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'session_replaced' => true,
+                    'redirect_url' => route('login', ['reason' => 'session_replaced']),
+                ], 401);
+            }
+
+            return redirect()->route('login')->withErrors(['login' => $message]);
+        }
+
         if ($user->must_change_password) {
             if ($request->routeIs('password.first-login', 'password.first-login.update', 'logout')) {
                 return $next($request);
@@ -29,7 +47,16 @@ class EnsureUserIsActive
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
-            return redirect()->route('login')->withErrors(['login' => 'Akun ini sedang dinonaktifkan. Hubungi Super Admin.']);
+            $message = 'Akun ini sedang dinonaktifkan. Hubungi Super Admin.';
+
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => $message,
+                    'redirect_url' => route('login'),
+                ], 401);
+            }
+
+            return redirect()->route('login')->withErrors(['login' => $message]);
         }
 
         return $next($request);

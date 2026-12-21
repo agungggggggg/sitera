@@ -80,7 +80,16 @@ class AdminUserController extends Controller
             throw ValidationException::withMessages(['user' => 'Pengguna harus menyelesaikan penggantian password pertama sebelum akun diaktifkan.']);
         }
 
-        $user->forceFill(['is_active' => $validated['is_active']])->save();
+        $updates = ['is_active' => $validated['is_active']];
+        if (! $validated['is_active']) {
+            $updates['active_session_id'] = null;
+            $updates['remember_token'] = null;
+        }
+        $user->forceFill($updates)->save();
+
+        if (! $validated['is_active'] && config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        }
 
         app(AuditLogger::class)->log($request->user(), 'user.status_changed', 'success', 'user', $user->id, ['is_active' => (bool) $user->is_active]);
 
@@ -161,7 +170,11 @@ class AdminUserController extends Controller
     {
         $suffix = '.deleted.'.$user->id.'.'.now()->timestamp;
         $maxPrefixLength = max(1, 255 - mb_strlen($suffix));
-        $updates = ['is_active' => false];
+        $updates = [
+            'is_active' => false,
+            'active_session_id' => null,
+            'remember_token' => null,
+        ];
 
         if ($user->email !== null && preg_match('/\.deleted\.\d+\.\d+$/', $user->email) !== 1) {
             $updates['email'] = mb_substr($user->email, 0, $maxPrefixLength, 'UTF-8').$suffix;
@@ -172,5 +185,9 @@ class AdminUserController extends Controller
         }
 
         $user->forceFill($updates)->save();
+
+        if (config('session.driver') === 'database') {
+            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        }
     }
 }
