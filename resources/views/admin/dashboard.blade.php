@@ -7,9 +7,9 @@
     <title>Ringkasan Administrasi — SITERA</title>
     <link rel="icon" type="image/webp" href="{{ asset('sitera/sitera-logo.webp') }}">
     <link rel="stylesheet" href="{{ asset('sitera/theme.css') }}">
-    <link rel="stylesheet" href="{{ asset('sitera/pelapor-review.css') }}">
-    <link rel="stylesheet" href="{{ asset('sitera/superadmin-review.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/mobile-shell.css') }}">
+    <link rel="stylesheet" href="{{ asset('sitera/pelapor-review.css') }}?v={{ filemtime(public_path('sitera/pelapor-review.css')) }}">
+    <link rel="stylesheet" href="{{ asset('sitera/superadmin-review.css') }}?v={{ filemtime(public_path('sitera/superadmin-review.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/mobile-shell.css') }}?v={{ filemtime(public_path('css/mobile-shell.css')) }}">
     <style>
         .admin-cta{display:flex;align-items:center;gap:9px}
         .admin-cta .btn{min-height:36px;text-decoration:none}

@@ -4,8 +4,8 @@
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#086288">
     <title>{{ ['accounts' => 'Manajemen Akun', 'cpcl' => 'Data CPCL', 'imports' => 'Impor CPCL', 'audit' => 'Audit Log'][$activeView] ?? 'Manajemen Akun' }} — SITERA</title>
     <link rel="icon" type="image/webp" href="{{ asset('sitera/sitera-logo.webp') }}">
-    <link rel="stylesheet" href="{{ asset('sitera/theme.css') }}"><link rel="stylesheet" href="{{ asset('sitera/pelapor-review.css') }}"><link rel="stylesheet" href="{{ asset('sitera/superadmin-review.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/mobile-shell.css') }}">
+    <link rel="stylesheet" href="{{ asset('sitera/theme.css') }}"><link rel="stylesheet" href="{{ asset('sitera/pelapor-review.css') }}?v={{ filemtime(public_path('sitera/pelapor-review.css')) }}"><link rel="stylesheet" href="{{ asset('sitera/superadmin-review.css') }}?v={{ filemtime(public_path('sitera/superadmin-review.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/mobile-shell.css') }}?v={{ filemtime(public_path('css/mobile-shell.css')) }}">
     <style>
         .admin-alert{margin:0 18px 14px;padding:11px 13px;border:1px solid #cde6d6;border-radius:8px;background:#f0f8f3;color:#39704f;font-size:10px;line-height:1.5}
         .admin-error{margin:0 18px 14px;padding:11px 13px;border:1px solid #f0cfca;border-radius:8px;background:#fff7f6;color:#a1423c;font-size:10px;line-height:1.5}

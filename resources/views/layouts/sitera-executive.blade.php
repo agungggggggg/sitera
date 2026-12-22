@@ -5,12 +5,12 @@
     <title>@yield('title', 'Area Pimpinan — SITERA')</title>
     <link rel="icon" type="image/webp" href="{{ asset('sitera/sitera-logo.webp') }}">
     <link rel="stylesheet" href="{{ asset('sitera/theme.css') }}">
-    <link rel="stylesheet" href="{{ asset('sitera/pelapor-review.css') }}">
-    <link rel="stylesheet" href="{{ asset('sitera/pimpinan-review.css') }}">
+    <link rel="stylesheet" href="{{ asset('sitera/pelapor-review.css') }}?v={{ filemtime(public_path('sitera/pelapor-review.css')) }}">
+    <link rel="stylesheet" href="{{ asset('sitera/pimpinan-review.css') }}?v={{ filemtime(public_path('sitera/pimpinan-review.css')) }}">
     <style>
         .status.draf,.status.draft{background:#f0f3f4;color:#778891}.status.menunggu-pemeriksaan,.status.waiting{background:var(--blue-soft);color:var(--blue)}.status.tidak-sesuai,.status.revision{background:var(--red-soft);color:var(--red)}.status.sesuai,.status.done{background:var(--green-soft);color:var(--green)}.action-link{text-decoration:none;cursor:pointer}.pagination{display:flex;justify-content:flex-end;gap:5px;padding:12px 16px}.pagination a,.pagination span{display:inline-flex;padding:6px 9px;border:1px solid var(--line);border-radius:5px;color:#587482;text-decoration:none;font-size:9px}.pagination .active span{background:var(--blue-soft);color:var(--blue)}.empty-state{padding:25px 16px;text-align:center;color:#81949c;font-size:10px}.table-bottom{padding:10px 18px;border-top:1px solid #edf2f4;color:#84969d;font-size:9px}
     </style>
-    <link rel="stylesheet" href="{{ asset('css/mobile-shell.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/mobile-shell.css') }}?v={{ filemtime(public_path('css/mobile-shell.css')) }}">
     @stack('styles')
 </head>
 <body>

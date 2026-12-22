@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#3d75aa">
   <title>SITERA — Masuk</title>
   <link rel="icon" type="image/webp" href="{{ asset('sitera/sitera-logo.webp') }}">
-  <link rel="stylesheet" href="{{ asset('sitera/login/global.css') }}">
-  <link rel="stylesheet" href="{{ asset('sitera/login/style.css') }}">
+  <link rel="stylesheet" href="{{ asset('sitera/login/global.css') }}?v={{ filemtime(public_path('sitera/login/global.css')) }}">
+  <link rel="stylesheet" href="{{ asset('sitera/login/style.css') }}?v={{ filemtime(public_path('sitera/login/style.css')) }}">
 </head>
 <body>
   <main class="LOGI-nin">
