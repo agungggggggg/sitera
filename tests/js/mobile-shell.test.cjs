@@ -151,3 +151,20 @@ test('role stylesheets keep responsive breakpoints', () => {
     assert.match(fs.readFileSync(path.join(__dirname, `../../public/sitera/${file}`), 'utf8'), /@media\s*\(max-width/);
   }
 });
+
+test('CPCL toolbar stacks search bar above filters, period chip is padded, back-to-top clears help fab, and login animates cleanly', () => {
+  const adminCss = fs.readFileSync(path.join(__dirname, '../../public/sitera/superadmin-review.css'), 'utf8');
+  assert.match(adminCss, /\.cpcl-toolbar\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\)/);
+  assert.match(adminCss, /\.cpcl-search-wrap\s*\{[^}]*grid-column:\s*1\s*\/\s*-1/);
+
+  const pelaporCss = fs.readFileSync(path.join(__dirname, '../../public/sitera/pelapor-review.css'), 'utf8');
+  assert.match(pelaporCss, /\.period-chip\{[^}]*padding:7px 14px;[^}]*border-radius:999px/);
+  assert.match(pelaporCss, /\.sitera-back-top\{[^}]*bottom:calc\(clamp\(16px,2\.4vw,26px\) \+ 62px\)/);
+  assert.match(pelaporCss, /@media\(max-width:480px\)\{\s*\.sitera-back-top\{right:16px;bottom:70px\}/);
+
+  const loginCss = fs.readFileSync(path.join(__dirname, '../../public/sitera/login/style.css'), 'utf8');
+  assert.match(loginCss, /@keyframes loginCardIn/);
+  assert.match(loginCss, /@keyframes loginFadeUp/);
+  assert.match(loginCss, /\.BG\s*\{\s*position:\s*fixed;/);
+  assert.match(loginCss, /@media\s*\(max-height:\s*500px\)\s*\{\s*\.help-fab/);
+});

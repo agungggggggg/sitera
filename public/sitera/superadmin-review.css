@@ -1681,13 +1681,23 @@
     }
 
     .cpcl-toolbar {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 9px;
         padding: 0 14px 12px
     }
 
     .cpcl-search-wrap {
+        grid-column: 1 / -1;
+        flex: none;
         width: 100%;
         min-width: 0;
         height: 44px
+    }
+
+    .cpcl-search-wrap input {
+        font-size: 16px;
+        padding: 0 42px 0 12px
     }
 
     .cpcl-search-submit {
@@ -1695,8 +1705,18 @@
         height: 38px
     }
 
-    .cpcl-toolbar .filter-control,
+    .cpcl-toolbar .filter-control {
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        height: 44px;
+        min-height: 44px;
+        padding: 0 26px 0 10px;
+        font-size: 12px
+    }
+
     .cpcl-reset-btn {
+        grid-column: 1 / -1;
         width: 100%;
         max-width: none;
         height: 44px;
@@ -1707,6 +1727,12 @@
         min-height: 44px;
         padding: 8px 13px;
         font-size: 11px
+    }
+}
+
+@media(max-width:360px) {
+    .cpcl-toolbar {
+        grid-template-columns: 1fr
     }
 }
 
