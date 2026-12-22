@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -27,7 +28,7 @@ class FirstPasswordChangeController extends Controller
         abort_unless($user->must_change_password, 404);
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'contact' => ['nullable', 'string', 'max:50'],
+            'contact' => ['nullable', 'string', 'max:30', 'regex:/^[0-9+\-\s().]+$/'],
             'email_confirmation' => ['nullable', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:10', 'confirmed', 'max:255'],
         ]);
@@ -67,16 +68,22 @@ class FirstPasswordChangeController extends Controller
             if (Hash::check($validated['password'], $lockedUser->password)) {
                 throw ValidationException::withMessages(['password' => 'Password baru harus berbeda dari password awal.']);
             }
+            $identityChanged = $lockedUser->name !== $validated['name']
+                || ($lockedUser->contact ?? null) !== ($validated['contact'] ?? null);
+
             $lockedUser->forceFill([
                 'name' => $validated['name'],
                 'contact' => $validated['contact'] ?? null,
                 'password' => Hash::make($validated['password']),
                 'must_change_password' => false,
                 'is_active' => true,
-                'active_session_id' => null,
-                'remember_token' => null,
-            ])->save();
+                'pic_verified_at' => $identityChanged ? null : $lockedUser->pic_verified_at,
+                'pic_verified_by' => $identityChanged ? null : $lockedUser->pic_verified_by,
+            ])->revokeSessions()->save();
         });
+
+        $user->purgeStoredSessions();
+        app(AuditLogger::class)->log($user, 'user.password_reset', 'success', 'user', $user->id);
 
         Auth::logout();
         $request->session()->invalidate();

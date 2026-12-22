@@ -4,7 +4,9 @@
 @section('breadcrumb', 'Detail laporan')
 
 @section('content')
-<div class="page-head"><div><div class="eyebrow">{{ $report->status === 'TERKIRIM' ? 'Laporan masuk' : 'Laporan saya' }}</div><h1>Detail laporan</h1><p>{{ $report->nomor_tiket }} · dibuat {{ $report->created_at?->format('d M Y H:i') }} WIB</p></div><div style="display:flex;gap:10px;align-items:center">@if ($report->status === 'DRAF' && ! $report->koreksi_dari && auth()->user()->id === $report->user_id)<a class="primary" href="{{ route('reports.edit', $report) }}">Edit draf</a>@endif<a class="secondary" href="{{ url()->previous() !== url()->current() ? url()->previous() : route('reports.index') }}">← Kembali</a></div></div>
+@php($previousUrl = url()->previous())
+@php($safeBackUrl = ($previousUrl !== url()->current() && parse_url($previousUrl, PHP_URL_HOST) === request()->getHost()) ? $previousUrl : route('reports.index'))
+<div class="page-head"><div><div class="eyebrow">{{ $report->status === 'TERKIRIM' ? 'Laporan masuk' : 'Laporan saya' }}</div><h1>Detail laporan</h1><p>{{ $report->nomor_tiket }} · dibuat {{ $report->created_at?->format('d M Y H:i') }} WIB</p></div><div style="display:flex;gap:10px;align-items:center">@if ($report->status === 'DRAF' && ! $report->koreksi_dari && auth()->user()->id === $report->user_id)<a class="primary" href="{{ route('reports.edit', $report) }}">Edit draf</a>@endif<a class="secondary" href="{{ $safeBackUrl }}">← Kembali</a></div></div>
 @if ($report->originalReport)<div class="notice" style="margin-bottom:16px"><span>↗</span><div>Koreksi dari <a href="{{ route('reports.show', $report->originalReport) }}">{{ $report->originalReport->nomor_tiket }}</a></div></div>@endif
 @if ($report->correction)<div class="notice" style="margin-bottom:16px"><span>↗</span><div>Laporan koreksi <a href="{{ route('reports.show', $report->correction) }}">{{ $report->correction->nomor_tiket }}</a> · {{ Str::title(strtolower($report->correction->status)) }}</div></div>@endif
 <section class="panel form-card">

@@ -41,7 +41,9 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::post('/password/first-login', [FirstPasswordChangeController::class, 'update'])->name('password.first-login.update');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
-    Route::get('/notifikasi/poll', [NotificationController::class, 'poll'])->name('notifications.poll');
+    Route::get('/notifikasi/poll', [NotificationController::class, 'poll'])
+        ->middleware('throttle:60,1')
+        ->name('notifications.poll');
     Route::post('/notifikasi/{notification}/baca', [NotificationController::class, 'markRead'])->name('notifications.read');
     Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
@@ -67,7 +69,9 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/laporan/{report}', ReportDetailController::class)->name('reports.show');
     Route::get('/lampiran/{attachment}', ReportAttachmentDownloadController::class)->name('reports.attachments.download');
     Route::get('/lampiran/{attachment}/preview', ReportAttachmentPreviewController::class)->name('reports.attachments.preview');
-    Route::get('/ekspor', [ExportController::class, 'download'])->name('exports.csv');
+    Route::get('/ekspor', [ExportController::class, 'download'])
+        ->middleware('throttle:20,1')
+        ->name('exports.csv');
 
     Route::middleware('role:pelapor_daerah')->group(function (): void {
         Route::post('/laporan/{report}/koreksi', [ReportCorrectionController::class, 'create'])->name('reports.correction.create');
@@ -113,6 +117,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
             ->whereNumber('cpcl')
             ->name('admin.cpcl.destroy');
         Route::post('/admin/cpcl/import/preview', [AdminCpclImportController::class, 'preview'])
+            ->middleware('throttle:15,1')
             ->name('admin.cpcl.import.preview');
         Route::post('/admin/cpcl/import/{batch}/confirm', [AdminCpclImportController::class, 'confirm'])
             ->name('admin.cpcl.import.confirm');

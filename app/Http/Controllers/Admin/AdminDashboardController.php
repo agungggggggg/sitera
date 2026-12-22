@@ -20,11 +20,34 @@ class AdminDashboardController extends Controller
         if ($scopeType === 'kabupaten') {
             [$scopeProvince, $scopeValue] = array_pad(explode('~', $scopeValue, 2), 2, '');
         }
-        if ($scopeType === 'provinsi' && ! CpclRecord::query()->where('provinsi', $scopeValue)->exists()) {
-            $scope = 'Nasional';
-            $scopeType = 'Nasional';
-            $scopeValue = '';
-        } elseif ($scopeType === 'kabupaten' && ! CpclRecord::query()->where('provinsi', $scopeProvince)->where('kabupaten', $scopeValue)->exists()) {
+        if ($scopeType === 'provinsi') {
+            $matchedProvince = CpclRecord::query()
+                ->whereRaw('LOWER(provinsi) = ?', [mb_strtolower($scopeValue)])
+                ->value('provinsi');
+            if ($matchedProvince === null) {
+                $scope = 'Nasional';
+                $scopeType = 'Nasional';
+                $scopeValue = '';
+            } else {
+                $scopeValue = $matchedProvince;
+                $scope = 'provinsi|'.$matchedProvince;
+            }
+        } elseif ($scopeType === 'kabupaten') {
+            $matched = CpclRecord::query()
+                ->whereRaw('LOWER(provinsi) = ?', [mb_strtolower($scopeProvince)])
+                ->whereRaw('LOWER(kabupaten) = ?', [mb_strtolower($scopeValue)])
+                ->first(['provinsi', 'kabupaten']);
+            if ($matched === null) {
+                $scope = 'Nasional';
+                $scopeType = 'Nasional';
+                $scopeValue = '';
+                $scopeProvince = '';
+            } else {
+                $scopeProvince = $matched->provinsi;
+                $scopeValue = $matched->kabupaten;
+                $scope = 'kabupaten|'.$scopeProvince.'~'.$scopeValue;
+            }
+        } else {
             $scope = 'Nasional';
             $scopeType = 'Nasional';
             $scopeValue = '';

@@ -58,13 +58,16 @@ class ExecutiveReportFilters
     public function applyFilters(Builder $query, array $filters): void
     {
         if (($filters['q'] ?? '') !== '') {
-            $term = '%'.$filters['q'].'%';
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], (string) $filters['q']);
+            $term = '%'.$escaped.'%';
             $query->where(function (Builder $search) use ($term): void {
-                $search->where('nomor_tiket', 'like', $term)
-                    ->orWhere('provinsi', 'like', $term)
-                    ->orWhere('kabupaten', 'like', $term)
-                    ->orWhere('nama_saluran', 'like', $term)
-                    ->orWhereHas('cpclRecord', fn (Builder $cpcl) => $cpcl->where('kel_tani', 'like', $term)->orWhere('nama_di', 'like', $term));
+                $search->whereRaw("nomor_tiket like ? escape '!'", [$term])
+                    ->orWhereRaw("provinsi like ? escape '!'", [$term])
+                    ->orWhereRaw("kabupaten like ? escape '!'", [$term])
+                    ->orWhereRaw("nama_saluran like ? escape '!'", [$term])
+                    ->orWhereHas('cpclRecord', fn (Builder $cpcl) => $cpcl
+                        ->whereRaw("kel_tani like ? escape '!'", [$term])
+                        ->orWhereRaw("nama_di like ? escape '!'", [$term]));
             });
         }
         foreach (['provinsi' => 'provinsi', 'kabupaten' => 'kabupaten', 'kecamatan' => 'kecamatan', 'desa' => 'desa'] as $key => $column) {
@@ -79,7 +82,7 @@ class ExecutiveReportFilters
             $query->whereHas('cpclRecord', fn (Builder $cpcl) => $cpcl->where('nama_di', $filters['nama_di']));
         }
         if (! empty($filters['bulan'])) {
-            $month = CarbonImmutable::createFromFormat('Y-m', $filters['bulan']);
+            $month = CarbonImmutable::createFromFormat('!Y-m', $filters['bulan']);
             $query->whereDate('dikirim_pada', '>=', $month->startOfMonth()->toDateString())
                 ->whereDate('dikirim_pada', '<=', $month->endOfMonth()->toDateString());
         }

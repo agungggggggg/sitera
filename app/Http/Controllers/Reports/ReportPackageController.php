@@ -163,71 +163,80 @@ class ReportPackageController extends Controller
             ]);
         }
 
-        $nextVersion = DB::transaction(function () use ($request, $report, $files, $deskripsi): int {
-            $locked = Report::query()->lockForUpdate()->findOrFail($report->id);
-            $currentVerification = $locked->verifications()->where('versi', $locked->versi)->first();
+        $storedPaths = [];
+        try {
+            $nextVersion = DB::transaction(function () use ($request, $report, $files, $deskripsi, &$storedPaths): int {
+                $locked = Report::query()->lockForUpdate()->findOrFail($report->id);
+                $currentVerification = $locked->verifications()->where('versi', $locked->versi)->first();
 
-            abort_unless(
-                $locked->user_id === $request->user()->id
-                && $locked->cpcl_id !== null
-                && $locked->status === 'TERKIRIM'
-                && $currentVerification?->hasil === 'TIDAK_SESUAI',
-                422,
-                'Laporan tidak berada pada status yang dapat direvisi.'
-            );
+                abort_unless(
+                    $locked->user_id === $request->user()->id
+                    && $locked->cpcl_id !== null
+                    && $locked->status === 'TERKIRIM'
+                    && $currentVerification?->hasil === 'TIDAK_SESUAI',
+                    422,
+                    'Laporan tidak berada pada status yang dapat direvisi.'
+                );
 
-            $previousVersion = $locked->versi;
-            $nextVersion = $previousVersion + 1;
-            $categories = ['bast' => 'BAST', 'lpj' => 'LPJ', 'dokumentasi' => 'DOKUMENTASI'];
+                $previousVersion = $locked->versi;
+                $nextVersion = $previousVersion + 1;
+                $categories = ['bast' => 'BAST', 'lpj' => 'LPJ', 'dokumentasi' => 'DOKUMENTASI'];
 
-            foreach ($categories as $input => $category) {
-                if (isset($files[$input])) {
-                    $file = $files[$input];
-                    $path = $file->store('reports/'.$locked->id.'/v'.$nextVersion, 'local');
-                    ReportAttachment::create([
-                        'report_id' => $locked->id,
-                        'kategori' => $category,
-                        'versi' => $nextVersion,
-                        'path' => $path,
-                        'original_name' => $file->getClientOriginalName(),
-                        'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
-                        'size_bytes' => $file->getSize(),
-                    ]);
+                foreach ($categories as $input => $category) {
+                    if (isset($files[$input])) {
+                        $file = $files[$input];
+                        $path = $file->store('reports/'.$locked->id.'/v'.$nextVersion, 'local');
+                        $storedPaths[] = $path;
+                        ReportAttachment::create([
+                            'report_id' => $locked->id,
+                            'kategori' => $category,
+                            'versi' => $nextVersion,
+                            'path' => $path,
+                            'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
+                            'mime_type' => mb_substr($file->getMimeType() ?: 'application/octet-stream', 0, 100),
+                            'size_bytes' => $file->getSize(),
+                        ]);
 
-                    continue;
+                        continue;
+                    }
+
+                    $carryOver = $locked->attachments()
+                        ->where('versi', $previousVersion)
+                        ->where('kategori', $category)
+                        ->latest('id')
+                        ->first();
+
+                    if ($carryOver) {
+                        ReportAttachment::create([
+                            'report_id' => $locked->id,
+                            'kategori' => $category,
+                            'versi' => $nextVersion,
+                            'path' => $carryOver->path,
+                            'original_name' => $carryOver->original_name,
+                            'mime_type' => $carryOver->mime_type,
+                            'size_bytes' => $carryOver->size_bytes,
+                        ]);
+                    }
                 }
 
-                $carryOver = $locked->attachments()
-                    ->where('versi', $previousVersion)
-                    ->where('kategori', $category)
-                    ->latest('id')
-                    ->first();
-
-                if ($carryOver) {
-                    ReportAttachment::create([
-                        'report_id' => $locked->id,
-                        'kategori' => $category,
-                        'versi' => $nextVersion,
-                        'path' => $carryOver->path,
-                        'original_name' => $carryOver->original_name,
-                        'mime_type' => $carryOver->mime_type,
-                        'size_bytes' => $carryOver->size_bytes,
-                    ]);
+                $updates = [
+                    'versi' => $nextVersion,
+                    'status' => 'TERKIRIM',
+                    'dikirim_pada' => now(),
+                ];
+                if ($deskripsi !== '') {
+                    $updates['deskripsi'] = $deskripsi;
                 }
-            }
+                $locked->forceFill($updates)->save();
 
-            $updates = [
-                'versi' => $nextVersion,
-                'status' => 'TERKIRIM',
-                'dikirim_pada' => now(),
-            ];
-            if ($deskripsi !== '') {
-                $updates['deskripsi'] = $deskripsi;
+                return $nextVersion;
+            });
+        } catch (Throwable $exception) {
+            foreach ($storedPaths as $storedPath) {
+                Storage::disk('local')->delete($storedPath);
             }
-            $locked->forceFill($updates)->save();
-
-            return $nextVersion;
-        });
+            throw $exception;
+        }
 
         try {
             $verifiers = User::query()->whereHas('role', fn ($q) => $q->where('code', 'verifikator_pusat'))->get();
@@ -295,8 +304,8 @@ class ReportPackageController extends Controller
                 'kategori' => $category,
                 'versi' => $report->versi,
                 'path' => $path,
-                'original_name' => $file->getClientOriginalName(),
-                'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+                'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
+                'mime_type' => mb_substr($file->getMimeType() ?: 'application/octet-stream', 0, 100),
                 'size_bytes' => $file->getSize(),
             ]);
 
@@ -312,7 +321,13 @@ class ReportPackageController extends Controller
 
     private function assertCpclRegion(Request $request, CpclRecord $cpcl): void
     {
-        abort_unless($cpcl->aktif && $request->user()->provinsi === $cpcl->provinsi && $request->user()->kabupaten === $cpcl->kabupaten, 404);
+        $user = $request->user();
+        abort_unless(
+            $cpcl->aktif
+            && mb_strtolower((string) $user->provinsi) === mb_strtolower((string) $cpcl->provinsi)
+            && mb_strtolower((string) $user->kabupaten) === mb_strtolower((string) $cpcl->kabupaten),
+            404
+        );
     }
 
     private function assertEditable(Request $request, Report $report): void

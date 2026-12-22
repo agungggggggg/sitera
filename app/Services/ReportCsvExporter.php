@@ -74,16 +74,34 @@ class ReportCsvExporter
      */
     public function formatRow(mixed $report): array
     {
-        return [
-            $report->nomor_tiket,
-            $report->status,
-            $report->tanggal_kejadian?->format('Y-m-d'),
-            $report->user?->name,
-            $report->provinsi,
-            $report->kabupaten,
-            $report->jenis_kerusakan,
-            $report->deskripsi,
-            $report->dikirim_pada?->format('Y-m-d H:i:s'),
-        ];
+        return array_map(
+            fn (?string $value): ?string => $this->sanitizeCell($value),
+            [
+                $report->nomor_tiket,
+                $report->status,
+                $report->tanggal_kejadian?->format('Y-m-d'),
+                $report->user?->name,
+                $report->provinsi,
+                $report->kabupaten,
+                $report->jenis_kerusakan,
+                $report->deskripsi,
+                $report->dikirim_pada?->format('Y-m-d H:i:s'),
+            ]
+        );
+    }
+
+    private function sanitizeCell(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+
+        $trimmed = ltrim($value, " \x00..\x1F");
+        $first = $value[0];
+        if (in_array($first, ['=', '+', '-', '@', "\t", "\r"], true) || ($trimmed !== '' && in_array($trimmed[0], ['=', '+', '-', '@'], true))) {
+            return "'".$value;
+        }
+
+        return $value;
     }
 }

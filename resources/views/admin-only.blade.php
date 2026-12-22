@@ -118,7 +118,7 @@
                 @php($statusLabel = $isPending ? 'Menunggu aktivasi' : ($picPending ? ($user->is_active ? 'Aktif · Perlu Verifikasi PIC' : 'Nonaktif · Perlu Verifikasi PIC') : ($user->is_active ? 'Aktif' : 'Nonaktif')))
                 @php($statusTone = $isPending ? 'pending' : ($picPending ? 'verification' : ($user->is_active ? 'active' : 'inactive')))
                 <tr><td><span class="ticket">AK-{{ str_pad((string) $user->id, 3, '0', STR_PAD_LEFT) }}</span></td><td>{{ $user->role?->name ?? 'Tanpa role' }}</td><td>@if ($isPending)<span class="cell-sub">Belum diaktivasi</span>@else<span class="cell-main">{{ $user->name }}</span>@endif</td><td>@if ($isPending)<span class="cell-sub">Belum diaktivasi</span>@elseif (filled($user->contact))<span class="cell-main">{{ $user->contact }}</span>@else<span class="cell-sub">Tidak diisi</span>@endif</td><td>{{ $user->provinsi ? $user->provinsi.' · '.$user->kabupaten : 'Pusat' }}</td><td><span class="cell-main">{{ $user->email }}</span>@if (filled($user->username))<span class="cell-sub account-username">Username: <strong>{{ $user->username }}</strong></span>@endif</td><td><span class="acc-status {{ $statusTone }}">{{ $statusLabel }}</span></td><td><span class="row-actions">
-                    @if ($picPending)<form method="post" action="{{ route('admin.users.verify-pic', $user) }}" onsubmit='return confirm({{ Illuminate\Support\Js::from('Verifikasi kontak PIC '.($user->contact ?: 'yang tercatat').' untuk akun ini? Ini tidak mengaktifkan akun atau melewati ganti password.') }})'>@csrf<button class="verify-action" type="submit" title="Verifikasi PIC{{ $user->contact ? ': '.$user->contact : '' }}" aria-label="Verifikasi PIC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>@endif
+                    @if ($picPending)<form method="post" action="{{ route('admin.users.verify-pic', $user) }}" data-verify-pic-form data-confirm-message="{{ 'Verifikasi kontak PIC '.($user->contact ?: 'yang tercatat').' untuk akun ini? Ini tidak mengaktifkan akun atau melewati ganti password.' }}">@csrf<button class="verify-action" type="submit" title="Verifikasi PIC{{ $user->contact ? ': '.$user->contact : '' }}" aria-label="Verifikasi PIC"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></form>@endif
                     @if (! $isPending)<form method="post" action="{{ route('admin.users.reset-password', $user) }}" onsubmit="return confirm('Reset akses? Pengguna harus mengganti password saat login berikutnya.')">@csrf<button class="reset-action" type="submit" title="Reset akun" aria-label="Reset akun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3.2-6.9"/><path d="M21 3.5V10h-6.5"/></svg></button></form>@endif
                     @if (! $isPending && ! $user->is(auth()->user()))<form method="post" action="{{ route('admin.users.status', $user) }}">@csrf @method('PATCH')<input type="hidden" name="is_active" value="{{ $isEnabled ? 0 : 1 }}"><button class="{{ $isEnabled ? 'deactivate-action' : 'activate-action' }}" type="submit" title="{{ $isEnabled ? 'Nonaktifkan akun' : 'Aktifkan akun' }}" aria-label="{{ $isEnabled ? 'Nonaktifkan akun' : 'Aktifkan akun' }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg></button></form>@endif
                     @if (! $user->is(auth()->user()))<form method="post" action="{{ route('admin.users.destroy', $user) }}" data-delete-account-form data-account-label="{{ $user->email }}">@csrf @method('DELETE')<button class="delete-action" type="submit" title="Hapus akun" aria-label="Hapus akun"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg></button></form>@else<span class="disabled-action" title="Akun Anda">—</span>@endif
@@ -775,6 +775,15 @@
     };
 
     if (deleteModal && deleteTarget) {
+        document.querySelectorAll('[data-verify-pic-form]').forEach(form => {
+            form.addEventListener('submit', (event) => {
+                const msg = form.getAttribute('data-confirm-message') || 'Verifikasi kontak PIC untuk akun ini?';
+                if (!window.confirm(msg)) {
+                    event.preventDefault();
+                }
+            });
+        });
+
         document.querySelectorAll('[data-delete-account-form]').forEach(form => {
             form.addEventListener('submit', (event) => {
                 event.preventDefault();

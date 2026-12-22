@@ -53,8 +53,12 @@ class LoginController extends Controller
                 ->onlyInput($errorField);
         }
 
+        $passwordMatches = $user
+            ? Hash::check($validated['password'], $user->password)
+            : Hash::check($validated['password'], '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi');
+
         $mayAuthenticate = $user
-            && Hash::check($validated['password'], $user->password)
+            && $passwordMatches
             && ($user->is_active || $user->must_change_password);
 
         if (! $mayAuthenticate) {
@@ -81,9 +85,10 @@ class LoginController extends Controller
         $previousUser = $request->user();
         $switchedAccount = $previousUser !== null && $previousUser->id !== $user->id;
         if ($previousUser !== null) {
-            if ($previousUser->active_session_id === $request->session()->get('sitera_session_id')) {
-                $previousUser->forceFill(['active_session_id' => null])->save();
+            if ($previousUser->active_session_id !== null && $previousUser->active_session_id === $request->session()->get('sitera_session_id')) {
+                $previousUser->revokeSessions()->save();
             }
+            $previousUser->purgeStoredSessions();
             if ($switchedAccount) {
                 app(AuditLogger::class)->log($previousUser, 'auth.logout', 'success', 'user', $previousUser->id);
             }
@@ -92,6 +97,7 @@ class LoginController extends Controller
             $request->session()->regenerateToken();
         }
 
+        $user->purgeStoredSessions();
         $user->forceFill(['remember_token' => null])->save();
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
@@ -114,9 +120,10 @@ class LoginController extends Controller
     {
         $user = $request->user();
         app(AuditLogger::class)->log($user, 'auth.logout', 'success', 'user', $user->id);
-        if ($user->active_session_id === $request->session()->get('sitera_session_id')) {
-            $user->forceFill(['active_session_id' => null])->save();
+        if ($user->active_session_id !== null && $user->active_session_id === $request->session()->get('sitera_session_id')) {
+            $user->revokeSessions()->save();
         }
+        $user->purgeStoredSessions();
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

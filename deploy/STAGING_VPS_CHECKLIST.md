@@ -114,26 +114,27 @@ sudo certbot --nginx -d staging.sitera-uji.me
 2. Jalankan PHPUnit pada database uji MariaDB terpisah (bukan DB utama staging) untuk memastikan test concurrency **`GET_LOCK`** yang sebelumnya `skipped` di SQLite lokal ikut **PASS**.
 3. Uji unggah berkas **PDF ~9,5 MB** dan **PPTX ~24 MB** langsung lewat HTTPS (pastikan tidak muncul `413 Payload Too Large` atau `504 Gateway Timeout`).
 4. Uji perangkat HP Android (Chrome) dan iPhone (Safari) di jaringan seluler.
-5. Aktifkan cron backup harian database + folder `storage/app`:
+5. Aktifkan cron backup harian database + folder `storage/app` (gunakan `~/.my.cnf` chmod `600` untuk kredensial MySQL agar password tidak tampil di daftar proses `ps`):
    ```bash
-   0 2 * * * mysqldump -u sitera_app -p'GANTI_PASSWORD_KUAT' sitera | gzip > /var/backups/sitera/db-$(date +\%F).sql.gz
+   0 2 * * * mysqldump --defaults-extra-file=/root/.my.cnf sitera | gzip > /var/backups/sitera/db-$(date +\%F).sql.gz
    15 2 * * * tar -czf /var/backups/sitera/storage-$(date +\%F).tar.gz -C /var/www/sitera/storage app
    ```
    (Lakukan minimal 1× simulasi restore sebelum go-live.)
 
 ## 7. Migrasi ke VPS Produksi Berbayar Kementan
 Karena SITERA berjalan di stack standar (Nginx + PHP 8.3 + MariaDB + Laravel) tanpa layanan *proprietary* Azure, pemindahan ke VPS berbayar pilihan Kementan nantinya cukup 5 langkah:
-1. **Export data dari VM Azure lama:**
+1. **Export data dari VM Azure lama (simpan di direktori privat `chmod 700`, bukan `/tmp`):**
    ```bash
-   mysqldump -u sitera_app -p'GANTI_PASSWORD_KUAT' sitera | gzip > /tmp/sitera-final.sql.gz
-   tar -czf /tmp/sitera-storage.tar.gz -C /var/www/sitera/storage app
+   mkdir -p ~/sitera-migration && chmod 700 ~/sitera-migration
+   mysqldump --defaults-extra-file=/root/.my.cnf sitera | gzip > ~/sitera-migration/sitera-final.sql.gz
+   tar -czf ~/sitera-migration/sitera-storage.tar.gz -C /var/www/sitera/storage app
    ```
-2. **Siapkan VPS produksi baru** (Ubuntu 24.04 LTS + jalankan Bagian 2–3 di atas), lalu salin `/tmp/sitera-final.sql.gz`, `/tmp/sitera-storage.tar.gz`, dan file `.env` (sesuaikan `APP_ENV=production`, `APP_URL`, dan kredensial DB).
+2. **Siapkan VPS produksi baru** (Ubuntu 24.04 LTS + jalankan Bagian 2–3 di atas), lalu salin `~/sitera-migration/sitera-final.sql.gz`, `~/sitera-migration/sitera-storage.tar.gz`, dan file `.env` (sesuaikan `APP_ENV=production`, `APP_URL`, dan kredensial DB) ke direktori privat di server baru.
 3. **Deploy kode dari Git:** `git clone https://github.com/agungggggggg/sitera.git /var/www/sitera`, lalu `composer install --no-dev --optimize-autoloader`.
 4. **Restore database & berkas laporan:**
    ```bash
-   gunzip -c /tmp/sitera-final.sql.gz | mysql -u sitera_app -p'PASSWORD_PROD' sitera
-   tar -xzf /tmp/sitera-storage.tar.gz -C /var/www/sitera/storage
+   gunzip -c ~/sitera-migration/sitera-final.sql.gz | mysql --defaults-extra-file=/root/.my.cnf sitera
+   tar -xzf ~/sitera-migration/sitera-storage.tar.gz -C /var/www/sitera/storage
    php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache
    ```
 5. **Terapkan Nginx + SSL & arahkan DNS domain resmi Kementan** (Bagian 5), lakukan smoke test (Bagian 6), lalu matikan/hapus VM Azure sementara setelah verifikasi selesai.

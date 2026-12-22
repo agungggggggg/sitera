@@ -35,17 +35,18 @@ class AdminPasswordResetController extends Controller
             throw new RuntimeException('SITERA_DEFAULT_PASSWORD belum dikonfigurasi.');
         }
 
-        $user->forceFill([
-            'password' => Hash::make($defaultPassword),
-            'is_active' => false,
-            'must_change_password' => true,
-            'active_session_id' => null,
-            'remember_token' => null,
-        ])->save();
+        DB::transaction(function () use ($user, $defaultPassword): void {
+            $locked = User::query()->lockForUpdate()->findOrFail($user->id);
+            $locked->forceFill([
+                'password' => Hash::make($defaultPassword),
+                'is_active' => false,
+                'must_change_password' => true,
+                'pic_verified_at' => null,
+                'pic_verified_by' => null,
+            ])->revokeSessions()->save();
+        });
 
-        if (config('session.driver') === 'database') {
-            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
-        }
+        $user->purgeStoredSessions();
 
         app(AuditLogger::class)->log(request()->user(), 'user.password_reset', 'success', 'user', $user->id);
 

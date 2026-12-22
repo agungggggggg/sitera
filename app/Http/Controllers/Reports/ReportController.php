@@ -10,6 +10,7 @@ use App\Services\ReportTicketGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ReportController extends Controller
@@ -20,6 +21,7 @@ class ReportController extends Controller
             ->whereKey($report)
             ->where('user_id', $request->user()->id)
             ->where('status', 'DRAF')
+            ->whereNull('cpcl_id')
             ->whereNull('koreksi_dari')
             ->firstOrFail();
 
@@ -37,6 +39,7 @@ class ReportController extends Controller
             ->whereKey($report)
             ->where('user_id', $request->user()->id)
             ->where('status', 'DRAF')
+            ->whereNull('cpcl_id')
             ->whereNull('koreksi_dari')
             ->firstOrFail();
 
@@ -76,10 +79,14 @@ class ReportController extends Controller
 
     private function validatedReport(Request $request, RegionCatalog $regions): array
     {
-        $province = (string) $request->input('provinsi', '');
+        [$province, $regency] = $regions->normalizePair(
+            (string) $request->input('provinsi', ''),
+            (string) $request->input('kabupaten', '')
+        );
+        $request->merge(['provinsi' => $province, 'kabupaten' => $regency]);
         $regencies = array_column($regions->regenciesFor($province), 'value');
 
-        return $request->validate([
+        $validated = $request->validate([
             'tanggal_kejadian' => ['required', 'date', 'before_or_equal:today'],
             'provinsi' => ['required', 'string', Rule::in($regions->provinceNames())],
             'kabupaten' => ['required', 'string', Rule::in($regencies)],
@@ -93,5 +100,19 @@ class ReportController extends Controller
             'koordinat' => ['nullable', 'string', 'max:100'],
             'catatan' => ['nullable', 'string'],
         ]);
+
+        $user = $request->user();
+        if (filled($user->provinsi) && filled($user->kabupaten)) {
+            if (
+                mb_strtolower($validated['provinsi']) !== mb_strtolower((string) $user->provinsi)
+                || mb_strtolower($validated['kabupaten']) !== mb_strtolower((string) $user->kabupaten)
+            ) {
+                throw ValidationException::withMessages([
+                    'kabupaten' => 'Wilayah laporan harus sesuai dengan wilayah penugasan akun Anda.',
+                ]);
+            }
+        }
+
+        return $validated;
     }
 }

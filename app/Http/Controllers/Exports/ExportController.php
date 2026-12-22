@@ -26,7 +26,7 @@ class ExportController extends Controller
             return view('exports.index');
         }
 
-        $format = $request->input('format');
+        $format = strtolower((string) $request->input('format'));
         abort_unless(in_array($format, ['csv', 'xlsx', 'pdf'], true), 422);
 
         $query = Report::query()->with('user')->where('status', 'TERKIRIM');
@@ -47,9 +47,19 @@ class ExportController extends Controller
                     return response()->json(['message' => $message], 422);
                 }
 
-                return redirect()->to($request->headers->get('referer') ?: route('exports.csv'))
+                $referer = (string) $request->headers->get('referer', '');
+                $refererHost = parse_url($referer, PHP_URL_HOST);
+                $safeTarget = ($referer !== '' && $refererHost === $request->getHost())
+                    ? $referer
+                    : route('exports.csv');
+
+                return redirect()->to($safeTarget)
                     ->withErrors(['export' => $message]);
             }
+        }
+
+        if ($format === 'csv') {
+            return $csvExporter->response($query->lazy(500));
         }
 
         $reports = $query->get();
@@ -72,14 +82,14 @@ class ExportController extends Controller
     public function csv(Request $request, ?ReportCsvExporter $csvExporter = null): StreamedResponse
     {
         $exporter = $csvExporter ?? app(ReportCsvExporter::class);
-        $reports = $this->queryFor($request)->latest('dikirim_pada')->get();
+        $reports = $this->queryFor($request)->latest('dikirim_pada')->lazy(500);
 
         return $exporter->response($reports);
     }
 
     private function queryFor(Request $request)
     {
-        abort_unless($request->input('format', 'csv') === 'csv', 422);
+        abort_unless(strtolower((string) $request->input('format', 'csv')) === 'csv', 422);
         $query = Report::query()->with('user')->where('status', 'TERKIRIM');
         $role = $request->user()->role?->code;
         if ($role === 'pelapor_daerah') {

@@ -5,6 +5,9 @@
 
     RewriteEngine On
 
+    # Block static prototype files if served under Apache
+    RewriteRule ^sitera/(vendor/.*|.*\.(html|js))$ - [R=404,L,NC]
+
     # Handle Authorization Header
     RewriteCond %{HTTP:Authorization} .
     RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

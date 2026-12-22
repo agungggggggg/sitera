@@ -11,6 +11,16 @@ class CpclSpreadsheetReader
 {
     private const MAX_ROWS = 10000;
 
+    private const MAX_COLUMNS = 50;
+
+    private const MAX_ZIP_ENTRIES = 1000;
+
+    private const MAX_UNCOMPRESSED_BYTES = 100_000_000;
+
+    private const MAX_STREAM_BYTES = 80_000_000;
+
+    private const MAX_SHARED_STRINGS = 200_000;
+
     private const ALIASES = [
         'no' => ['no', 'nomor'],
         'nama_di' => ['namadi', 'namadaerahirigasi'],
@@ -88,6 +98,21 @@ class CpclSpreadsheetReader
             throw new RuntimeException('File Excel (.xlsx) tidak valid atau rusak.');
         }
 
+        if ($zip->numFiles > self::MAX_ZIP_ENTRIES) {
+            $zip->close();
+            throw new RuntimeException('File Excel (.xlsx) melebihi batas jumlah entri arsip yang diizinkan.');
+        }
+
+        $totalUncompressed = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            $totalUncompressed += (int) ($stat['size'] ?? 0);
+            if ($totalUncompressed > self::MAX_UNCOMPRESSED_BYTES) {
+                $zip->close();
+                throw new RuntimeException('Ukuran isi arsip Excel (.xlsx) melebihi batas aman.');
+            }
+        }
+
         $tempSheetPath = null;
         try {
             $sharedStrings = $this->readSharedStrings($zip);
@@ -108,9 +133,12 @@ class CpclSpreadsheetReader
                 fclose($stream);
                 throw new RuntimeException('Tidak dapat menulis stream worksheet sementara.');
             }
-            stream_copy_to_stream($stream, $out);
+            $copied = stream_copy_to_stream($stream, $out, self::MAX_STREAM_BYTES + 1);
             fclose($stream);
             fclose($out);
+            if ($copied === false || $copied > self::MAX_STREAM_BYTES) {
+                throw new RuntimeException('Worksheet Excel (.xlsx) melebihi batas ukuran aman.');
+            }
 
             $rows = $this->parseWorksheetXml($tempSheetPath, $sharedStrings);
         } finally {
@@ -148,9 +176,12 @@ class CpclSpreadsheetReader
 
                 return [];
             }
-            stream_copy_to_stream($stream, $out);
+            $copied = stream_copy_to_stream($stream, $out, self::MAX_STREAM_BYTES + 1);
             fclose($stream);
             fclose($out);
+            if ($copied === false || $copied > self::MAX_STREAM_BYTES) {
+                return [];
+            }
 
             $reader = new XMLReader;
             if (! @$reader->open($tempPath, 'UTF-8', LIBXML_NONET | LIBXML_COMPACT)) {
@@ -169,6 +200,9 @@ class CpclSpreadsheetReader
                     } elseif ($reader->nodeType === XMLReader::END_ELEMENT && $reader->localName === 'si') {
                         $strings[] = trim($currentText);
                         $inSi = false;
+                        if (count($strings) >= self::MAX_SHARED_STRINGS) {
+                            break;
+                        }
                     }
                 }
             } finally {
@@ -275,14 +309,16 @@ class CpclSpreadsheetReader
                     if ($inCell && $name === 'is') {
                         $inInlineString = false;
                     } elseif ($inCell && $name === 'c') {
-                        $resolved = match ($cellType) {
-                            's' => $sharedStrings[(int) $cellValue] ?? '',
-                            'b' => $cellValue === '1' ? '1' : '0',
-                            default => trim($cellValue),
-                        };
-                        $currentRow[$cellColIndex] = $resolved;
-                        if ($cellColIndex > $maxCol) {
-                            $maxCol = $cellColIndex;
+                        if ($cellColIndex < self::MAX_COLUMNS) {
+                            $resolved = match ($cellType) {
+                                's' => $sharedStrings[(int) $cellValue] ?? '',
+                                'b' => $cellValue === '1' ? '1' : '0',
+                                default => trim($cellValue),
+                            };
+                            $currentRow[$cellColIndex] = $resolved;
+                            if ($cellColIndex > $maxCol) {
+                                $maxCol = $cellColIndex;
+                            }
                         }
                         $inCell = false;
                     } elseif ($inRow && $name === 'row') {

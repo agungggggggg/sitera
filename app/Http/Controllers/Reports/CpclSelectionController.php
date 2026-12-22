@@ -20,16 +20,18 @@ class CpclSelectionController extends Controller
         $user = $request->user();
         $regionAssigned = filled($user->provinsi) && filled($user->kabupaten);
         $query = CpclRecord::query()->where('aktif', true)
-            ->where('provinsi', $user->provinsi)
-            ->where('kabupaten', $user->kabupaten)
+            ->whereRaw('LOWER(provinsi) = ?', [mb_strtolower((string) $user->provinsi)])
+            ->whereRaw('LOWER(kabupaten) = ?', [mb_strtolower((string) $user->kabupaten)])
             ->with(['reports' => fn ($reports) => $reports->where('user_id', $user->id)->latest()]);
 
         $search = trim((string) $request->query('q', ''));
         $district = trim((string) $request->query('kecamatan', ''));
         if ($search !== '') {
-            $query->where(function ($records) use ($search): void {
+            $escaped = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $search);
+            $term = '%'.$escaped.'%';
+            $query->where(function ($records) use ($term): void {
                 foreach (['nama_di', 'kel_tani', 'no', 'provinsi', 'kabupaten', 'kecamatan', 'desa', 'keterangan', 'kewenangan'] as $field) {
-                    $records->orWhere($field, 'like', '%'.$search.'%');
+                    $records->orWhereRaw($field." like ? escape '!'", [$term]);
                 }
             });
         }
@@ -40,7 +42,8 @@ class CpclSelectionController extends Controller
         $selectedCpcl = null;
         if ($regionAssigned && $request->filled('detail')) {
             $selectedCpcl = CpclRecord::query()->where('aktif', true)
-                ->where('provinsi', $user->provinsi)->where('kabupaten', $user->kabupaten)
+                ->whereRaw('LOWER(provinsi) = ?', [mb_strtolower((string) $user->provinsi)])
+                ->whereRaw('LOWER(kabupaten) = ?', [mb_strtolower((string) $user->kabupaten)])
                 ->with(['reports' => fn ($reports) => $reports->where('user_id', $user->id)])
                 ->find($request->integer('detail'));
         }

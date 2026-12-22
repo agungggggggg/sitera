@@ -72,22 +72,27 @@ class AdminCpclImportController extends Controller
     public function confirm(Request $request, CpclImportBatch $batch, CpclImportClassifier $classifier): RedirectResponse
     {
         abort_unless($batch->user_id === $request->user()->id, 404);
-        abort_if($batch->confirmed_at !== null, 409, 'Batch impor ini sudah diproses.');
 
         $result = DB::transaction(function () use ($batch, $request, $classifier): array {
+            $lockedBatch = CpclImportBatch::query()->lockForUpdate()->findOrFail($batch->id);
+            abort_if($lockedBatch->confirmed_at !== null, 409, 'Batch impor ini sudah diproses.');
+
             $added = 0;
             $skipped = ['Duplikat' => 0, 'Konflik' => 0, 'Tidak valid' => 0];
 
-            foreach ($batch->rows as $row) {
+            foreach ($lockedBatch->rows as $row) {
                 if (($row['_status'] ?? '') !== 'Baru valid') {
                     $skipped[$row['_status']] = ($skipped[$row['_status']] ?? 0) + 1;
 
                     continue;
                 }
 
-                $identityQuery = CpclRecord::query()->where('provinsi', $row['provinsi'])
-                    ->where('kabupaten', $row['kabupaten'])->where('kecamatan', $row['kecamatan'])
-                    ->where('desa', $row['desa'])->where('kel_tani', $row['kel_tani'])
+                $identityQuery = CpclRecord::query()
+                    ->whereRaw('LOWER(provinsi) = ?', [mb_strtolower((string) $row['provinsi'])])
+                    ->whereRaw('LOWER(kabupaten) = ?', [mb_strtolower((string) $row['kabupaten'])])
+                    ->whereRaw('LOWER(kecamatan) = ?', [mb_strtolower((string) $row['kecamatan'])])
+                    ->whereRaw('LOWER(desa) = ?', [mb_strtolower((string) $row['desa'])])
+                    ->whereRaw('LOWER(kel_tani) = ?', [mb_strtolower((string) $row['kel_tani'])])
                     ->lockForUpdate();
                 $existing = $identityQuery->first();
                 if ($existing) {
@@ -104,7 +109,7 @@ class AdminCpclImportController extends Controller
                 $added++;
             }
 
-            $batch->forceFill(['confirmed_at' => now()])->save();
+            $lockedBatch->forceFill(['confirmed_at' => now()])->save();
 
             return compact('added', 'skipped');
         });
@@ -136,8 +141,18 @@ class AdminCpclImportController extends Controller
     public function cancel(Request $request, CpclImportBatch $batch): RedirectResponse
     {
         abort_unless($batch->user_id === $request->user()->id, 404);
-        if ($batch->confirmed_at === null) {
-            $batch->delete();
+        $deleted = DB::transaction(function () use ($batch): bool {
+            $lockedBatch = CpclImportBatch::query()->lockForUpdate()->findOrFail($batch->id);
+            if ($lockedBatch->confirmed_at === null) {
+                $lockedBatch->delete();
+
+                return true;
+            }
+
+            return false;
+        });
+
+        if ($deleted) {
             app(AuditLogger::class)->log($request->user(), 'cpcl.import_cancelled', 'success', 'import_batch', $batch->id);
         }
 

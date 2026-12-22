@@ -11,7 +11,7 @@ class ReportAttachmentController extends Controller
 {
     public function store(Request $request, Report $report): RedirectResponse
     {
-        abort_unless($report->user_id === $request->user()->id, 404);
+        abort_unless($report->user_id === $request->user()->id && $report->cpcl_id === null, 404);
         abort_unless($report->status === 'DRAF', 422);
         abort_if($report->attachments()->count() >= 5, 422, 'Maksimal 5 lampiran.');
 
@@ -25,8 +25,8 @@ class ReportAttachmentController extends Controller
         $path = $file->store('reports/'.$report->id, 'local');
         $report->attachments()->create([
             'path' => $path,
-            'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getClientMimeType() ?: 'application/octet-stream',
+            'original_name' => mb_substr($file->getClientOriginalName(), 0, 255),
+            'mime_type' => mb_substr($file->getMimeType() ?: 'application/octet-stream', 0, 100),
             'size_bytes' => $file->getSize(),
         ]);
 

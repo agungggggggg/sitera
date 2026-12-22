@@ -4,18 +4,20 @@ namespace App\Http\Controllers\Reports;
 
 use App\Http\Controllers\Controller;
 use App\Models\Report;
+use App\Services\RegionCatalog;
 use App\Services\ReportSubmissionService;
 use App\Services\ReportTicketGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ReportCorrectionController extends Controller
 {
     public function create(Request $request, Report $report, ReportTicketGenerator $ticketGenerator): RedirectResponse
     {
-        abort_unless($report->user_id === $request->user()->id, 404);
-        abort_unless($report->verification?->hasil === 'TIDAK_SESUAI', 422);
+        abort_unless($report->user_id === $request->user()->id && $report->cpcl_id === null, 404);
+        abort_unless($report->currentVerification()?->hasil === 'TIDAK_SESUAI', 422);
 
         $correction = $ticketGenerator->generate(
             $report->tanggal_kejadian,
@@ -93,10 +95,18 @@ class ReportCorrectionController extends Controller
 
     private function validateFields(Request $request): array
     {
+        $regions = app(RegionCatalog::class);
+        [$province, $regency] = $regions->normalizePair(
+            (string) $request->input('provinsi', ''),
+            (string) $request->input('kabupaten', '')
+        );
+        $request->merge(['provinsi' => $province, 'kabupaten' => $regency]);
+        $regencies = array_column($regions->regenciesFor($province), 'value');
+
         return $request->validate([
             'tanggal_kejadian' => ['required', 'date', 'before_or_equal:today'],
-            'provinsi' => ['required', 'string', 'max:100'],
-            'kabupaten' => ['required', 'string', 'max:100'],
+            'provinsi' => ['required', 'string', Rule::in($regions->provinceNames())],
+            'kabupaten' => ['required', 'string', Rule::in($regencies)],
             'kecamatan' => ['nullable', 'string', 'max:100'],
             'desa' => ['nullable', 'string', 'max:100'],
             'nama_saluran' => ['nullable', 'string', 'max:150'],

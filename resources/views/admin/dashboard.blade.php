@@ -65,7 +65,7 @@
             <div class="panel-heading cpcl-chart-heading"><div><h2>Rekap Status CPCL</h2><p>Jumlah CPCL berdasarkan status pelaporan.</p></div>
                 <form class="cpcl-scope-control" method="get" action="{{ route('dashboard') }}"><span>Cakupan diagram</span><select name="cakupan" aria-label="Pilih cakupan diagram" onchange="this.form.submit()">@foreach ($scopeOptions as $option)<option value="{{ $option['value'] }}" @selected($scope === $option['value'])>{{ $option['label'] }}</option>@endforeach</select></form>
             </div>
-            @php($adminScopeLabel = $scope === 'Nasional' ? 'Seluruh Indonesia' : $scopeOptions->firstWhere('value', $scope)['label'])
+            @php($adminScopeLabel = $scope === 'Nasional' ? 'Seluruh Indonesia' : ($scopeOptions->firstWhere('value', $scope)['label'] ?? 'Seluruh Indonesia'))
             <div class="cpcl-donut-layout" data-interactive-donut data-total="{{ $chartTotal }}" data-default-label="Total CPCL" data-default-scope="{{ $adminScopeLabel }}"><div class="cpcl-donut-wrap"><div class="cpcl-donut-tooltip" hidden></div><div class="cpcl-donut cpcl-donut-3d" role="img" aria-label="Diagram status {{ $scope }}">
                 <svg viewBox="0 0 220 220" aria-hidden="true">
                     @if ($chartTotal > 0)

@@ -15,27 +15,29 @@ class ReportXlsxExporter
             throw new RuntimeException('Tidak dapat membuat file sementara ekspor.');
         }
 
-        $zip = new ZipArchive;
-        if ($zip->open($temporary, ZipArchive::OVERWRITE) !== true) {
+        try {
+            $zip = new ZipArchive;
+            if ($zip->open($temporary, ZipArchive::OVERWRITE) !== true) {
+                throw new RuntimeException('Tidak dapat menyusun berkas Excel.');
+            }
+
+            $zip->addFromString('[Content_Types].xml', $this->contentTypes());
+            $zip->addFromString('_rels/.rels', $this->rootRelationships());
+            $zip->addFromString('xl/workbook.xml', $this->workbook());
+            $zip->addFromString('xl/_rels/workbook.xml.rels', $this->workbookRelationships());
+            $zip->addFromString('xl/styles.xml', $this->styles());
+            $zip->addFromString('xl/worksheets/sheet1.xml', $this->worksheet($reports));
+            $zip->close();
+
+            $content = file_get_contents($temporary);
+            if (! is_string($content)) {
+                throw new RuntimeException('Tidak dapat membaca berkas Excel sementara.');
+            }
+
+            return $content;
+        } finally {
             @unlink($temporary);
-            throw new RuntimeException('Tidak dapat menyusun berkas Excel.');
         }
-
-        $zip->addFromString('[Content_Types].xml', $this->contentTypes());
-        $zip->addFromString('_rels/.rels', $this->rootRelationships());
-        $zip->addFromString('xl/workbook.xml', $this->workbook());
-        $zip->addFromString('xl/_rels/workbook.xml.rels', $this->workbookRelationships());
-        $zip->addFromString('xl/styles.xml', $this->styles());
-        $zip->addFromString('xl/worksheets/sheet1.xml', $this->worksheet($reports));
-        $zip->close();
-
-        $content = file_get_contents($temporary);
-        @unlink($temporary);
-        if (! is_string($content)) {
-            throw new RuntimeException('Tidak dapat membaca berkas Excel sementara.');
-        }
-
-        return $content;
     }
 
     private function worksheet(Collection $reports): string
@@ -93,7 +95,9 @@ class ReportXlsxExporter
 
     private function escape(string $value): string
     {
-        return htmlspecialchars($value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $clean = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $value) ?? '';
+
+        return htmlspecialchars($clean, ENT_XML1 | ENT_QUOTES, 'UTF-8');
     }
 
     private function contentTypes(): string

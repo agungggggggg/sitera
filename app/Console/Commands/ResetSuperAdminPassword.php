@@ -3,9 +3,11 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 #[Signature('sitera:reset-super-admin-password {--force : Skip the confirmation prompt after account checks pass}')]
@@ -37,7 +39,15 @@ class ResetSuperAdminPassword extends Command
             return self::SUCCESS;
         }
 
-        $admins->firstOrFail()->forceFill(['password' => Hash::make($defaultPassword)])->save();
+        $admin = DB::transaction(function () use ($admins, $defaultPassword): User {
+            $locked = User::query()->lockForUpdate()->findOrFail($admins->firstOrFail()->id);
+            $locked->forceFill(['password' => Hash::make($defaultPassword)])->revokeSessions()->save();
+
+            return $locked;
+        });
+
+        $admin->purgeStoredSessions();
+        app(AuditLogger::class)->log($admin, 'user.password_reset', 'success', 'user', $admin->id);
 
         $this->info('Password reset completed. Secret value was not displayed.');
 

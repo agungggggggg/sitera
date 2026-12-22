@@ -65,6 +65,11 @@ class CpclImportClassifier
             if ($invalid !== null || $missing !== []) {
                 $row['_status'] = 'Tidak valid';
                 $row['_reason'] = $invalid ?? 'Kolom wajib kosong: '.implode(', ', $missing).'.';
+                foreach (self::MAX_LENGTHS as $field => $max) {
+                    if (isset($row[$field]) && is_string($row[$field]) && mb_strlen($row[$field]) > $max) {
+                        $row[$field] = mb_substr($row[$field], 0, $max).'...';
+                    }
+                }
             } else {
                 $row['_status'] = 'Baru valid';
                 $row['_reason'] = 'Siap ditambahkan setelah konfirmasi.';
@@ -85,7 +90,11 @@ class CpclImportClassifier
         $existingByIdentity = [];
         if ($provinces !== []) {
             CpclRecord::query()
-                ->whereIn('provinsi', array_keys($provinces))
+                ->where(function ($query) use ($provinces): void {
+                    foreach (array_keys($provinces) as $province) {
+                        $query->orWhereRaw('LOWER(provinsi) = ?', [mb_strtolower((string) $province)]);
+                    }
+                })
                 ->get()
                 ->each(function (CpclRecord $record) use (&$existingByIdentity): void {
                     $existingByIdentity[$this->identity($record->toArray())] = $record;

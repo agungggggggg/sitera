@@ -23,7 +23,11 @@ class ReportAttachmentDownloadController extends Controller
         return Storage::disk('local')->download(
             $attachment->path,
             $attachment->original_name,
-            ['Content-Type' => $attachment->mime_type],
+            [
+                'Content-Type' => $attachment->mime_type,
+                'Cache-Control' => 'private, no-store',
+                'X-Content-Type-Options' => 'nosniff',
+            ],
         );
     }
 }

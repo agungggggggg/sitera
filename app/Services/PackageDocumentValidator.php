@@ -10,6 +10,10 @@ class PackageDocumentValidator
 {
     public const MAX_PPTX_BYTES = 25_000_000;
 
+    public const MAX_PPTX_ENTRIES = 2000;
+
+    public const MAX_PPTX_UNCOMPRESSED_BYTES = 150_000_000;
+
     public static function pdfRule(): Closure
     {
         return static function (string $attribute, mixed $value, Closure $fail): void {
@@ -53,6 +57,28 @@ class PackageDocumentValidator
 
             $hasPptxStructure = $zip->locateName('[Content_Types].xml') !== false
                 && $zip->locateName('ppt/presentation.xml') !== false;
+
+            if ($hasPptxStructure && $zip->numFiles > self::MAX_PPTX_ENTRIES) {
+                $zip->close();
+                $fail('Berkas dokumentasi melebihi batas jumlah entri arsip.');
+
+                return;
+            }
+
+            if ($hasPptxStructure) {
+                $totalSize = 0;
+                for ($i = 0; $i < $zip->numFiles; $i++) {
+                    $stat = $zip->statIndex($i);
+                    $totalSize += (int) ($stat['size'] ?? 0);
+                    if ($totalSize > self::MAX_PPTX_UNCOMPRESSED_BYTES) {
+                        $zip->close();
+                        $fail('Ukuran isi arsip dokumentasi melebihi batas aman.');
+
+                        return;
+                    }
+                }
+            }
+
             $zip->close();
 
             if (! $hasPptxStructure) {

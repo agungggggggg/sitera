@@ -7,6 +7,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\RegionCatalog;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,15 +31,25 @@ class AdminUserController extends Controller
             404
         );
 
-        if ($user->pic_verified_at) {
+        $alreadyVerified = DB::transaction(function () use ($request, $user): bool {
+            $locked = User::query()->lockForUpdate()->findOrFail($user->id);
+            if ($locked->pic_verified_at) {
+                return true;
+            }
+
+            $locked->forceFill([
+                'pic_verified_at' => now(),
+                'pic_verified_by' => $request->user()->id,
+            ])->save();
+
+            return false;
+        });
+
+        if ($alreadyVerified) {
             return redirect('/admin-only?view=accounts')->with('status', 'PIC akun tersebut sudah diverifikasi.');
         }
 
-        $user->forceFill([
-            'pic_verified_at' => now(),
-            'pic_verified_by' => $request->user()->id,
-        ])->save();
-
+        $user->refresh();
         app(AuditLogger::class)->log($request->user(), 'user.pic_verified', 'success', 'user', $user->id);
 
         $accountLabel = $user->username ?: $user->email;
@@ -80,15 +91,14 @@ class AdminUserController extends Controller
             throw ValidationException::withMessages(['user' => 'Pengguna harus menyelesaikan penggantian password pertama sebelum akun diaktifkan.']);
         }
 
-        $updates = ['is_active' => $validated['is_active']];
+        $user->forceFill(['is_active' => $validated['is_active']]);
         if (! $validated['is_active']) {
-            $updates['active_session_id'] = null;
-            $updates['remember_token'] = null;
+            $user->revokeSessions();
         }
-        $user->forceFill($updates)->save();
+        $user->save();
 
-        if (! $validated['is_active'] && config('session.driver') === 'database') {
-            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
+        if (! $validated['is_active']) {
+            $user->purgeStoredSessions();
         }
 
         app(AuditLogger::class)->log($request->user(), 'user.status_changed', 'success', 'user', $user->id, ['is_active' => (bool) $user->is_active]);
@@ -99,21 +109,28 @@ class AdminUserController extends Controller
     public function store(Request $request, RegionCatalog $regions): RedirectResponse
     {
         abort_unless(is_string(config('sitera.default_password')) && config('sitera.default_password') !== '', 503, 'Password default belum dikonfigurasi.');
-        $request->merge(['email' => mb_strtolower(trim((string) $request->input('email', '')))]);
 
-        $province = (string) $request->input('provinsi', '');
+        [$province, $regency] = $regions->normalizePair($request->input('provinsi'), $request->input('kabupaten'));
+        $request->merge([
+            'email' => mb_strtolower(trim((string) $request->input('email', ''))),
+            'provinsi' => $province !== '' ? $province : null,
+            'kabupaten' => $regency !== '' ? $regency : null,
+        ]);
+
         $regencies = array_column($regions->regenciesFor($province), 'value');
         $validated = $request->validate([
-            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->withoutTrashed()],
+            'email' => [
+                'required', 'email', 'max:255',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (User::query()->whereRaw('LOWER(email) = ?', [mb_strtolower((string) $value)])->exists()) {
+                        $fail(__('validation.unique', ['attribute' => $attribute]));
+                    }
+                },
+            ],
             'role' => ['required', Rule::in(['pelapor_daerah', 'verifikator_pusat', 'pimpinan_kementan'])],
             'provinsi' => ['nullable', 'required_if:role,pelapor_daerah', 'string', Rule::in($regions->provinceNames())],
             'kabupaten' => ['nullable', 'required_if:role,pelapor_daerah', 'string', Rule::in($regencies)],
         ]);
-
-        if ($validated['role'] === 'pelapor_daerah' && User::query()->where('role_id', Role::query()->where('code', 'pelapor_daerah')->value('id'))
-            ->where('provinsi', $validated['provinsi'])->where('kabupaten', $validated['kabupaten'])->exists()) {
-            throw ValidationException::withMessages(['kabupaten' => 'Wilayah ini sudah memiliki akun Pelapor.']);
-        }
 
         $roleNames = [
             'pelapor_daerah' => 'Pelapor Daerah',
@@ -123,8 +140,21 @@ class AdminUserController extends Controller
         $role = Role::firstOrCreate(['code' => $validated['role']], ['name' => $roleNames[$validated['role']]]);
 
         $createdUser = DB::transaction(function () use ($validated, $role): User {
+            if ($validated['role'] === 'pelapor_daerah') {
+                Role::query()->lockForUpdate()->findOrFail($role->id);
+
+                $regionTaken = User::query()
+                    ->where('role_id', $role->id)
+                    ->whereRaw('LOWER(provinsi) = ?', [mb_strtolower($validated['provinsi'])])
+                    ->whereRaw('LOWER(kabupaten) = ?', [mb_strtolower($validated['kabupaten'])])
+                    ->exists();
+                if ($regionTaken) {
+                    throw ValidationException::withMessages(['kabupaten' => 'Wilayah ini sudah memiliki akun Pelapor.']);
+                }
+            }
+
             User::onlyTrashed()
-                ->where('email', $validated['email'])
+                ->whereRaw('LOWER(email) = ?', [$validated['email']])
                 ->get()
                 ->each(fn (User $trashed): mixed => $this->releaseTrashedIdentity($trashed));
 
@@ -154,7 +184,7 @@ class AdminUserController extends Controller
         $candidate = $base;
         $counter = 2;
 
-        while (User::withTrashed()->where('username', $candidate)->exists()) {
+        while (User::withTrashed()->whereRaw('LOWER(username) = ?', [mb_strtolower($candidate)])->exists()) {
             $suffix = '-'.$counter;
             $candidate = mb_substr($base, 0, 255 - mb_strlen($suffix), 'UTF-8').$suffix;
             $counter++;
@@ -170,24 +200,21 @@ class AdminUserController extends Controller
     {
         $suffix = '.deleted.'.$user->id.'.'.now()->timestamp;
         $maxPrefixLength = max(1, 255 - mb_strlen($suffix));
-        $updates = [
-            'is_active' => false,
-            'active_session_id' => null,
-            'remember_token' => null,
-        ];
+        $ownTombstone = '/\.deleted\.'.$user->id.'\.\d+$/';
+        $alreadyReleased = fn (?string $value): bool => $user->trashed() && $value !== null && preg_match($ownTombstone, $value) === 1;
 
-        if ($user->email !== null && preg_match('/\.deleted\.\d+\.\d+$/', $user->email) !== 1) {
+        $user->forceFill(['is_active' => false])->revokeSessions();
+        $updates = [];
+
+        if ($user->email !== null && ! $alreadyReleased($user->email)) {
             $updates['email'] = mb_substr($user->email, 0, $maxPrefixLength, 'UTF-8').$suffix;
         }
 
-        if ($user->username !== null && preg_match('/\.deleted\.\d+\.\d+$/', $user->username) !== 1) {
+        if ($user->username !== null && ! $alreadyReleased($user->username)) {
             $updates['username'] = mb_substr($user->username, 0, $maxPrefixLength, 'UTF-8').$suffix;
         }
 
         $user->forceFill($updates)->save();
-
-        if (config('session.driver') === 'database') {
-            DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
-        }
+        $user->purgeStoredSessions();
     }
 }

@@ -39,6 +39,13 @@ class EnsureUserIsActive
                 return $next($request);
             }
 
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Anda harus mengganti password sebelum melanjutkan.',
+                    'redirect_url' => route('password.first-login'),
+                ], 401);
+            }
+
             return redirect()->route('password.first-login');
         }
 
