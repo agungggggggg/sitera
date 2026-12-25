@@ -10,8 +10,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Throwable;
 
 class LoginController extends Controller
 {
@@ -111,9 +113,55 @@ class LoginController extends Controller
             return redirect()->route('password.first-login');
         }
 
-        return $switchedAccount
-            ? redirect('/dashboard')
-            : redirect()->intended('/dashboard');
+        if ($switchedAccount) {
+            $request->session()->forget('url.intended');
+
+            return redirect('/dashboard');
+        }
+
+        return redirect($this->resolveSafeIntendedUrl($request, $user));
+    }
+
+    private function resolveSafeIntendedUrl(Request $request, User $user): string
+    {
+        $intended = $request->session()->pull('url.intended');
+        if (! is_string($intended) || trim($intended) === '') {
+            return '/dashboard';
+        }
+
+        $parts = parse_url($intended);
+        if ($parts === false) {
+            return '/dashboard';
+        }
+
+        if (isset($parts['host']) && strcasecmp($parts['host'], $request->getHost()) !== 0) {
+            return '/dashboard';
+        }
+
+        $path = '/'.ltrim((string) ($parts['path'] ?? '/'), '/');
+        if (in_array($path, ['/', '/login', '/logout', '/forgot-password', '/notifikasi/poll', '/password/first-login'], true)) {
+            return '/dashboard';
+        }
+
+        try {
+            $matchedRoute = Route::getRoutes()->match(Request::create($intended, 'GET'));
+        } catch (Throwable) {
+            return '/dashboard';
+        }
+
+        $userRole = $user->role?->code;
+        foreach ($matchedRoute->gatherMiddleware() as $middleware) {
+            if (! is_string($middleware) || ! str_starts_with($middleware, 'role:')) {
+                continue;
+            }
+
+            $allowedRoles = array_map('trim', explode(',', substr($middleware, 5)));
+            if (! in_array($userRole, $allowedRoles, true)) {
+                return '/dashboard';
+            }
+        }
+
+        return $intended;
     }
 
     public function destroy(Request $request): RedirectResponse

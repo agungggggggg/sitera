@@ -14,7 +14,9 @@
   .main-nav#main-nav{position:fixed;z-index:50;top:0;bottom:0;left:0;width:min(300px,86vw);height:100vh;height:100dvh;max-height:100vh;padding:24px 16px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:stretch;gap:6px;overflow-x:hidden;overflow-y:auto;background:#fff;border:0;border-right:1px solid #d8e4e9;box-shadow:16px 0 42px rgba(13,47,63,.18);transform:translateX(-105%);visibility:hidden;transition:transform .22s ease,visibility .22s}
   body.sidebar-open .main-nav#main-nav{transform:translateX(0);visibility:visible}
   .main-nav .nav-item{display:flex;min-height:48px;align-items:center;gap:12px;padding:11px 13px;border-radius:9px;color:#345967;text-decoration:none;font-size:14px;font-weight:650}
-  .main-nav .nav-item.active{background:#eaf4f6;color:#086288}
+  .main-nav .nav-item.active{background:linear-gradient(90deg,#064d69 0%,#086288 52%,#1882aa 100%);color:#fff;font-weight:700;box-shadow:0 8px 20px rgba(8,98,136,.30),0 2px 6px rgba(6,77,105,.18)}
+  .main-nav .nav-item.active .nav-icon{color:#fff}
+  .main-nav .nav-item.active .nav-count{background:rgba(255,255,255,.22);color:#fff;border:1px solid rgba(255,255,255,.35)}
   .main-nav .nav-item:focus-visible,.sidebar-toggle:focus-visible{outline:3px solid #71b8cf;outline-offset:2px}
   .app>.sidebar#main-nav{width:min(300px,86vw);height:100vh;height:100dvh;max-height:100vh;padding:22px 16px calc(22px + env(safe-area-inset-bottom));transform:translateX(-105%);transition:transform .22s ease;z-index:50;background:linear-gradient(180deg,#0b2e40,#123b52);border-right:1px solid rgba(255,255,255,.12)}
   .app>.sidebar#main-nav .nav a{display:flex;align-items:center;gap:11px;min-height:44px;padding:11px 12px;border:0;border-radius:10px;background:transparent;color:#bfd3d5;text-align:left;text-decoration:none}

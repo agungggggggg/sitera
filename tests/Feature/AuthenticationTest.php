@@ -318,4 +318,82 @@ class AuthenticationTest extends TestCase
             ->assertSee('sitera-help-trigger', false)
             ->assertSee('0812-9999-8888');
     }
+
+    public function test_login_ignores_intended_url_belonging_to_another_role(): void
+    {
+        $verifierRole = Role::create(['code' => 'verifikator_pusat', 'name' => 'Verifikator Pusat']);
+        $reporterRole = Role::create(['code' => 'pelapor_daerah', 'name' => 'Pelapor Daerah']);
+        $verifier = User::factory()->create([
+            'role_id' => $verifierRole->id,
+            'email' => 'verif-intended@example.test',
+            'password' => Hash::make('ValidPassword99!'),
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+        $reporter = User::factory()->create([
+            'role_id' => $reporterRole->id,
+            'email' => 'pelapor-intended@example.test',
+            'password' => Hash::make('ValidPassword99!'),
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        // Verifier logging in after Reporter's /laporan URL was saved in session must go to /dashboard, not 403
+        $this->withSession(['url.intended' => url('/laporan')])
+            ->post('/login', [
+                'login' => $verifier->email,
+                'password' => 'ValidPassword99!',
+            ])
+            ->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertOk();
+
+        $this->post('/logout');
+
+        // Reporter logging in with /admin-only intended URL must go to /dashboard, not 403
+        $this->withSession(['url.intended' => url('/admin-only')])
+            ->post('/login', [
+                'login' => $reporter->email,
+                'password' => 'ValidPassword99!',
+            ])
+            ->assertRedirect('/dashboard');
+        $this->get('/dashboard')->assertOk();
+    }
+
+    public function test_login_preserves_intended_url_when_allowed_for_users_role(): void
+    {
+        $reporterRole = Role::create(['code' => 'pelapor_daerah', 'name' => 'Pelapor Daerah']);
+        $reporter = User::factory()->create([
+            'role_id' => $reporterRole->id,
+            'email' => 'pelapor-allowed@example.test',
+            'password' => Hash::make('ValidPassword99!'),
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        $this->withSession(['url.intended' => url('/laporan')])
+            ->post('/login', [
+                'login' => $reporter->email,
+                'password' => 'ValidPassword99!',
+            ])
+            ->assertRedirect(url('/laporan'));
+    }
+
+    public function test_login_ignores_polling_intended_url(): void
+    {
+        $verifierRole = Role::create(['code' => 'verifikator_pusat', 'name' => 'Verifikator Pusat']);
+        $verifier = User::factory()->create([
+            'role_id' => $verifierRole->id,
+            'email' => 'verif-poll@example.test',
+            'password' => Hash::make('ValidPassword99!'),
+            'is_active' => true,
+            'must_change_password' => false,
+        ]);
+
+        $this->withSession(['url.intended' => url('/notifikasi/poll')])
+            ->post('/login', [
+                'login' => $verifier->email,
+                'password' => 'ValidPassword99!',
+            ])
+            ->assertRedirect('/dashboard');
+    }
 }

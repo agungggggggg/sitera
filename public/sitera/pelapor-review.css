@@ -266,9 +266,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
  .panel-heading{padding:14px}
  .activity-list{padding:0 14px 10px}
  .activity-date{display:none}
- .toolbar{padding:0 12px 12px}
- .search-control{min-width:100%;flex-basis:100%}
- .filter-control{flex:1;min-width:0;max-width:none}
+ .toolbar{padding:0 12px 12px;gap:8px}
+ .search-control{min-width:100%;flex:1 1 100%}
+ .toolbar .filter-control{flex:1 1 calc(50% - 4px);min-width:150px;max-width:100%;width:100%}
+ .toolbar .date-filter{flex:1 1 calc(50% - 4px);min-width:150px;max-width:100%}
+ .toolbar .date-filter .filter-control{min-width:0;max-width:none;width:100%}
+ .toolbar .btn{flex:1 1 calc(50% - 4px);justify-content:center}
  .data-table th,.data-table td{padding:11px 12px}
  .form-progress{gap:8px;padding:12px}
  .step{gap:6px}.step>span{width:25px;height:25px}

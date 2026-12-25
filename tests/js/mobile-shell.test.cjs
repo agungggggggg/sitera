@@ -167,4 +167,9 @@ test('CPCL toolbar stacks search bar above filters, period chip is padded, back-
   assert.match(loginCss, /@keyframes loginFadeUp/);
   assert.match(loginCss, /\.BG\s*\{\s*position:\s*fixed;/);
   assert.match(loginCss, /@media\s*\(max-height:\s*500px\)\s*\{\s*\.help-fab/);
+
+  const mobileShellCss = fs.readFileSync(path.join(__dirname, '../../public/css/mobile-shell.css'), 'utf8');
+  assert.match(mobileShellCss, /\.main-nav \.nav-item\.active\{background:linear-gradient\(90deg,#064d69/);
+  assert.match(mobileShellCss, /\.main-nav \.nav-item\.active \.nav-icon\{color:#fff\}/);
+  assert.match(pelaporCss, /\.toolbar \.filter-control\{flex:1 1 calc\(50% - 4px\);min-width:150px;max-width:100%;width:100%\}/);
 });
